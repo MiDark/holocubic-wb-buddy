@@ -1,0 +1,1722 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorkBuddy桌宠 · HoloCubic 管理台</title>
+<style>
+  :root{
+    --bg:#07090e; --panel:#0e131b; --panel-2:#121923; --panel-3:#17202d;
+    --line:rgba(255,255,255,.07); --line-strong:rgba(255,255,255,.13);
+    --text:#eef3f8; --sub:#93a2b5; --muted:#5f6f83;
+    --accent:#3de6c4; --accent-soft:rgba(61,230,196,.12); --accent-ring:rgba(61,230,196,.32);
+    --amber:#f5b95f; --green:#4adba8; --red:#ff6473;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Inter","SF Pro Text",sans-serif;
+    font-size:14px;line-height:1.5;letter-spacing:.01em;
+    background-image:radial-gradient(900px 480px at 18% -8%,var(--accent-soft),transparent 70%);
+    transition:background-image .4s ease;
+  }
+  button,input,a{font-family:inherit}
+  button{cursor:pointer}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* 顶栏 */
+  .topbar{
+    position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;
+    padding:14px 28px;background:rgba(7,9,14,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{
+    width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,var(--panel-3),#0b1018);
+    border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;overflow:hidden;
+    box-shadow:0 0 24px var(--accent-soft);
+  }
+  .brand-mark img{width:34px;height:34px;object-fit:contain}
+  .brand h1{margin:0;font-size:16px;font-weight:650;letter-spacing:.02em}
+  .brand p{margin:1px 0 0;font-size:11px;color:var(--muted)}
+  .top-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .status-pill{
+    display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+    background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:12px;color:var(--sub);
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  .dot.amber{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .dot.accent{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+  /* 按钮 */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:8px 14px;border-radius:10px;border:1px solid var(--line-strong);
+    background:var(--panel-2);color:var(--text);font-size:13px;font-weight:500;
+    transition:all .18s ease;text-decoration:none;white-space:nowrap;
+  }
+  .btn:hover{border-color:rgba(255,255,255,.24);background:var(--panel-3);transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn:disabled{opacity:.5;cursor:wait;transform:none}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#07130f;font-weight:650}
+  .btn-primary:hover{background:var(--accent);filter:brightness(1.08);border-color:var(--accent)}
+  .btn-ghost{background:transparent;border-color:var(--line)}
+  .btn-amber{border-color:rgba(245,185,95,.35);color:var(--amber);background:rgba(245,185,95,.08)}
+  .btn-sm{padding:6px 11px;font-size:12px;border-radius:9px}
+
+  /* 主体布局 */
+  .container{max-width:1260px;margin:0 auto;padding:26px 28px 60px;display:grid;grid-template-columns:440px 1fr;gap:24px;align-items:start}
+  @media(max-width:1040px){.container{grid-template-columns:1fr}.left-col{position:static!important}}
+  .card{
+    background:linear-gradient(180deg,rgba(18,25,35,.9),rgba(13,18,26,.94));
+    border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px;
+    box-shadow:0 12px 36px rgba(0,0,0,.25);
+  }
+  .left-col{position:sticky;top:82px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+  .card-title{font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px;margin:0}
+  .card-sub{font-size:12px;color:var(--muted);margin:3px 0 0;font-weight:400}
+
+  /* 设备舞台 */
+  .seg{display:inline-flex;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+  .seg button{
+    border:0;background:transparent;color:var(--sub);font-size:12px;padding:5px 11px;border-radius:7px;transition:all .16s;
+  }
+  .seg button.on{background:var(--panel-3);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .device-shell{
+    position:relative;border-radius:24px;padding:14px;
+    background:linear-gradient(160deg,#1d2633 0%,#111720 45%,#0b1017 100%);
+    border:1px solid rgba(255,255,255,.12);
+    box-shadow:0 24px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .device-screen{
+    position:relative;width:100%;aspect-ratio:4/3;background:#000;border-radius:14px;overflow:hidden;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);
+  }
+  #sim{width:100%;height:100%;display:block}
+  #realShot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;display:none}
+  .device-caption{
+    display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:0 3px;
+    font-size:11px;color:var(--muted);
+  }
+  .led-strip{height:2px;width:42px;border-radius:2px;background:var(--accent);opacity:.85;box-shadow:0 0 10px var(--accent)}
+  .key-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .keycap{
+    background:linear-gradient(180deg,#1a2330,#111822);border:1px solid rgba(255,255,255,.1);border-bottom-width:3px;
+    color:var(--sub);border-radius:10px;padding:8px 4px;font-size:12px;font-weight:550;transition:all .12s;
+  }
+  .keycap:hover{color:var(--text);border-color:var(--accent-ring)}
+  .keycap:active{transform:translateY(2px);border-bottom-width:1px;color:var(--accent)}
+  .stage-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+  #shotMsg{font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* 遥测小卡 */
+  .tele-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tele-box{background:rgba(255,255,255,.022);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+  .tele-box .k{font-size:11px;color:var(--muted);margin-bottom:4px}
+  .tele-box .v{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+
+  /* 右侧标签导航 */
+  .tabs{display:flex;gap:6px;margin-bottom:18px;background:rgba(255,255,255,.025);border:1px solid var(--line);padding:5px;border-radius:14px}
+  .tab-btn{
+    flex:1;border:0;background:transparent;color:var(--sub);font-size:13px;font-weight:550;padding:10px 8px;border-radius:10px;
+    transition:all .18s;display:flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .tab-btn:hover{color:var(--text)}
+  .tab-btn.on{background:var(--panel-3);color:var(--text);box-shadow:0 2px 10px rgba(0,0,0,.3);color:var(--accent)}
+  .tab-count{font-size:10px;padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--sub)}
+  .tab-pane{display:none;animation:fadeIn .22s ease}
+  .tab-pane.on{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  /* 布局卡片 */
+  .layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.layout-grid{grid-template-columns:1fr}}
+  .layout-card{
+    position:relative;text-align:left;padding:12px;border-radius:14px;background:rgba(0,0,0,.22);
+    border:1.5px solid var(--line);color:var(--text);transition:all .18s;
+  }
+  .layout-card:hover{border-color:var(--line-strong);background:rgba(255,255,255,.02)}
+  .layout-card.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px rgba(255,255,255,.01)}
+  .layout-card svg{width:100%;height:88px;display:block;margin-bottom:10px;border-radius:9px;background:#000}
+  .layout-name{font-size:13px;font-weight:650;display:flex;align-items:center;justify-content:space-between}
+  .layout-desc{font-size:11px;color:var(--muted);margin-top:3px}
+  .check{
+    width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);display:inline-flex;
+    align-items:center;justify-content:center;font-size:10px;color:transparent;flex-shrink:0;
+  }
+  .layout-card.on .check{background:var(--accent);border-color:var(--accent);color:#061510}
+
+  /* 色板与开关 */
+  .swatches{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+  .sw{
+    width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.14);cursor:pointer;position:relative;transition:transform .15s;
+  }
+  .sw:hover{transform:scale(1.12)}
+  .sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--sw,#fff)}
+  .color-input-wrap{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:4px 10px 4px 5px}
+  input[type=color]{width:28px;height:28px;border:0;padding:0;background:transparent;cursor:pointer;border-radius:50%;overflow:hidden}
+  .hex-text{font-size:12px;color:var(--sub);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .theme-preview-bar{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .chip-pill{font-size:11px;padding:4px 9px;border-radius:8px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:6px;color:var(--sub)}
+
+  .setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:16px}
+  .setting-row:last-child{border-bottom:0;padding-bottom:0}
+  .setting-row .t{font-size:13px;font-weight:550}
+  .setting-row .d{font-size:12px;color:var(--muted);margin-top:2px}
+  .switch{position:relative;width:42px;height:24px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0;position:absolute}
+  .slider{
+    position:absolute;inset:0;background:#232e3c;border-radius:24px;cursor:pointer;transition:.2s;border:1px solid var(--line-strong);
+  }
+  .slider:before{content:"";position:absolute;width:18px;height:18px;left:2px;top:2px;background:#8c99a8;border-radius:50%;transition:.2s}
+  .switch input:checked+.slider{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked+.slider:before{transform:translateX(18px);background:#08150f}
+
+  /* 图鉴 */
+  .filter-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+  .search{
+    flex:1;min-width:180px;background:rgba(0,0,0,.25);border:1px solid var(--line-strong);color:var(--text);
+    border-radius:10px;padding:8px 13px;font-size:13px;outline:none;
+  }
+  .search:focus{border-color:var(--accent)}
+  .rchips{display:flex;gap:5px}
+  .rchip{padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--sub);font-size:12px}
+  .rchip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+  .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:11px}
+  .cat-card{
+    position:relative;text-align:center;padding:8px 6px 10px;border-radius:14px;cursor:pointer;
+    background:radial-gradient(90px 70px at 50% 42%,var(--cat-glow,rgba(61,230,196,.12)),rgba(255,255,255,.018) 75%);
+    border:1.5px solid var(--line);transition:transform .18s,border-color .18s,box-shadow .18s;
+  }
+  .cat-card:hover{transform:translateY(-3px);border-color:var(--line-strong);box-shadow:0 12px 24px rgba(0,0,0,.35)}
+  .cat-card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .cat-card img{width:84px;height:84px;object-fit:contain;display:block;margin:2px auto 6px;image-rendering:auto}
+  .cat-card .n{font-size:13px;font-weight:600;color:var(--text)}
+  .cat-card .s{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .r-badge{position:absolute;top:8px;left:8px;font-size:9px;font-weight:800;letter-spacing:.03em;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.55)}
+  .owned-mark{
+    position:absolute;top:7px;right:7px;width:17px;height:17px;border-radius:50%;font-size:10px;
+    background:rgba(74,219,168,.15);color:var(--green);display:flex;align-items:center;justify-content:center;
+  }
+
+  /* 积分与趋势 */
+  .tier-preview-row{display:grid;grid-template-columns:42px 1fr 54px 108px 76px;align-items:center;gap:10px;padding:8px 0;font-size:12px}
+  .tier-preview-row .pbar{height:5px;border-radius:4px;background:rgba(255,255,255,.06);overflow:hidden}
+  .tier-preview-row .pfill{height:100%;border-radius:4px}
+  .tier-table{display:grid;grid-template-columns:46px 1fr 1fr 110px;gap:10px;align-items:center;font-size:12px;color:var(--sub);margin-top:8px}
+  .num-in{
+    width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line-strong);color:var(--text);
+    border-radius:9px;padding:7px 10px;font-size:12px;outline:none;
+  }
+  .num-in:focus{border-color:var(--accent)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  .step-box{background:rgba(255,255,255,.022);border:1px solid var(--line);border-radius:12px;padding:11px;font-size:12px;color:var(--sub)}
+  .step-box b{display:block;color:var(--text);margin-bottom:3px;font-size:12px}
+  .step-num{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);align-items:center;justify-content:center;font-size:11px;margin-bottom:7px}
+  details{margin-top:10px;font-size:11px;color:var(--muted)}
+  details summary{cursor:pointer;outline:none}
+
+  /* 钩子与设备 */
+  .hook-hero{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;
+    background:rgba(0,0,0,.25);border:1px solid var(--line);margin-bottom:12px;
+  }
+  .hook-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:16px;font-weight:700;color:var(--accent)}
+  .hook-list{max-height:270px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  .hook-item{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:9px;background:rgba(255,255,255,.02);font-size:12px}
+  .hook-item .ev{font-family:ui-monospace,Menlo,monospace;color:var(--text);display:flex;align-items:center;gap:8px}
+  .kv-line{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}
+  .kv-line:last-child{border-bottom:0}
+
+  /* 浮动提示 */
+  #toast{
+    position:fixed;top:74px;left:50%;transform:translate(-50%,-12px);z-index:99;
+    background:rgba(20,28,38,.95);backdrop-filter:blur(12px);border:1px solid var(--accent-ring);color:var(--text);
+    padding:10px 18px;border-radius:12px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.45);
+    opacity:0;pointer-events:none;transition:all .24s ease;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* 新手引导向导弹窗 */
+  .modal-mask{position:fixed;inset:0;background:rgba(3,6,10,.76);backdrop-filter:blur(8px);z-index:120;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-mask.open{display:flex}
+  .modal-box{width:100%;max-width:680px;background:linear-gradient(180deg,#121a24,#0d131b);border:1px solid var(--line-strong);border-radius:22px;box-shadow:0 28px 80px rgba(0,0,0,.55);overflow:hidden}
+  .wiz-head{padding:20px 26px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+  .wiz-dots{display:flex;gap:8px;margin:14px 26px 0}
+  .wiz-dots span{height:4px;flex:1;border-radius:99px;background:rgba(255,255,255,.1)}
+  .wiz-dots span.on{background:var(--accent)}
+  .wiz-body{padding:20px 26px;min-height:310px}
+  .wiz-step{display:none}.wiz-step.on{display:block}
+  .wiz-body h3{font-size:19px;margin:0 0 8px}
+  .wiz-sub{font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 16px}
+  .wiz-check{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);margin:8px 0;font-size:13px}
+  .wiz-foot{padding:16px 26px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .wiz-in{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px;width:100%;margin:6px 0}
+  .wiz-cats{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .wiz-cat{width:76px;padding:8px 4px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);text-align:center;cursor:pointer;font-size:11px;color:var(--sub)}
+  .wiz-cat img{width:56px;height:58px;object-fit:cover;border-radius:8px}
+  .wiz-cat.on{border-color:var(--accent);color:var(--text);background:rgba(61,230,196,.1)}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><img id="brandAvatar" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></div>
+    <div>
+      <h1>WorkBuddy桌宠 <span style="font-weight:400;color:var(--muted);font-size:12px;margin-left:4px">全息管理台</span></h1>
+      <p>让 WorkBuddy 住进你的分光棱镜</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span class="status-pill" id="prismPill"><span class="dot"></span><span id="prismPillText">棱镜在线</span></span>
+    <span class="status-pill" id="hookPill"><span class="dot accent"></span><span id="hookPillText">状态感知中</span></span>
+    <button class="btn btn-amber" id="topFeedBtn">投喂小饼干</button>
+    <button class="btn btn-ghost btn-sm" id="openWizBtn">新手引导</button>
+    <a class="btn btn-ghost btn-sm" id="backHomeBtn" href="/main" style="text-decoration:none">返回主界面</a>
+    <button class="btn btn-ghost btn-sm" id="topExitBtn" title="让棱镜退出 WB Buddy 回到桌面">退出应用</button>
+  </div>
+</header>
+
+<div id="pairBanner" style="display:none;max-width:1180px;margin:16px auto 0;padding:18px 22px;background:rgba(61,230,196,.06);border:1px solid var(--accent-ring);border-radius:16px" >
+  <div style="font-size:15px;font-weight:700;margin-bottom:6px">连接电脑上的本地桥接服务</div>
+  <div style="font-size:13px;color:var(--sub);line-height:1.7">本页面由棱镜托管。模型的模型、上下文、积分和事件数据来自同一局域网内电脑上的桥接服务。请先在你的 Mac / Windows 电脑上启动桥接，然后填写该电脑的局域网地址完成配对（只需填一次，自动保存在棱镜里）。</div>
+  <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;align-items:center">
+    <input id="pairUrlInput" placeholder="例如 http://192.168.1.50:8765" style="flex:1;min-width:260px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font-size:13px">
+    <button class="btn btn-primary" id="pairSaveBtn">测试连接并保存</button>
+  </div>
+  <div id="pairMsg" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+</div>
+
+<div class="container">
+  <!-- 左列：实时预览与模拟按键 -->
+  <aside class="left-col">
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">实时画面</h2>
+        <div class="seg" id="stageSeg">
+          <button data-v="sim" class="on">模拟预览</button>
+          <button data-v="shot">真机快照</button>
+        </div>
+      </div>
+      <div class="device-shell">
+        <div class="device-screen">
+          <canvas id="sim" width="640" height="480"></canvas>
+          <img id="realShot" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="棱镜实拍快照">
+        </div>
+        <div class="device-caption">
+          <span class="led-strip"></span>
+          <span id="stageCaption">官方原生动作 · 320 × 240 实时渲染</span>
+          <span id="simClock" class="num">--:--</span>
+        </div>
+      </div>
+      <div class="key-row">
+        <button class="keycap" id="prevCatBtn" title="上一只 Buddy">◀ 换喵</button>
+        <button class="keycap" id="nextCatBtn" title="下一只 Buddy">换喵 ▶</button>
+        <button class="keycap" id="nextLayoutBtn" title="切换布局">▲ 布局</button>
+        <button class="keycap" id="stageFeedBtn" title="投喂小饼干">● 投喂</button>
+      </div>
+      <div class="stage-foot">
+        <span id="shotMsg">模拟画面与棱镜同步刷新</span>
+        <button class="btn btn-sm btn-primary" id="shotBtn">抓真机快照</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head" style="margin-bottom:10px">
+        <h2 class="card-title">实时运行状态</h2>
+        <span style="font-size:11px;color:var(--muted)" id="runningHint">--</span>
+      </div>
+      <div class="tele-grid">
+        <div class="tele-box"><div class="k">当前模型</div><div class="v" id="teleModel" style="color:var(--accent)">--</div></div>
+        <div class="tele-box"><div class="k">上下文占用</div><div class="v num" id="teleCtx">--</div></div>
+        <div class="tele-box"><div class="k">当前分组</div><div class="v" id="teleGroup">--</div></div>
+        <div class="tele-box"><div class="k">本轮积分消耗</div><div class="v num" id="teleCredit">--</div></div>
+      </div>
+      <div style="margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.02);border:1px solid var(--line)">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:3px">正在处理</div>
+        <div id="teleDoing" style="font-size:12px;color:var(--text);line-height:1.45">--</div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- 右列：分区设置 -->
+  <main class="right-col">
+    <nav class="tabs" id="tabsNav">
+      <button class="tab-btn on" data-tab="appearance">外观与布局</button>
+      <button class="tab-btn" data-tab="cats">Buddy 图鉴 <span class="tab-count">23</span></button>
+      <button class="tab-btn" data-tab="data">积分与趋势</button>
+      <button class="tab-btn" data-tab="device">状态与设备</button>
+    </nav>
+
+    <!-- Tab 1 外观 -->
+    <div class="tab-pane on" id="pane-appearance">
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">布局方案</h3><p class="card-sub">点选立即应用到棱镜，棱镜上按 UP 键也可循环切换</p></div>
+          <span style="font-size:11px;color:var(--muted)">自动保存</span>
+        </div>
+        <div class="layout-grid" id="layoutGrid">
+          <button class="layout-card" data-l="split">
+            <svg viewBox="0 0 240 88"><rect width="240" height="88" fill="#000"/><rect x="14" y="10" width="60" height="2" rx="1" fill="currentColor" opacity=".5"/><circle cx="46" cy="44" r="23" fill="currentColor" opacity=".24"/><rect x="92" y="22" width="4" height="44" fill="none" opacity="0"/><g stroke="currentColor" fill="none" opacity=".75"><rect x="96" y="18" width="44" height="6" rx="2"/><rect x="96" y="38" width="70" height="4" rx="2"/><rect x="96" y="53" width="60" height="4" rx="2" opacity=".5"/></g></svg>
+            <div class="layout-name"><span>伴航状态舱</span><span class="check">✓</span></div>
+            <div class="layout-desc">角色与模型/上下文/钩子均衡并置，日常主力</div>
+          </button>
+          <button class="layout-card" data-l="credits">
+            <svg viewBox="0 0 240 88"><rect width="240" height="88" fill="#000"/><circle cx="46" cy="44" r="23" fill="currentColor" opacity=".24"/><g fill="currentColor" opacity=".75"><rect x="96" y="16" width="70" height="4" rx="2"/><rect x="96" y="27" width="95" height="4" rx="2" opacity=".45"/><rect x="96" y="40" width="70" height="4" rx="2"/><rect x="96" y="51" width="82" height="4" rx="2" opacity=".45"/><rect x="96" y="64" width="70" height="4" rx="2"/></g></svg>
+            <div class="layout-name"><span>能量积分舱</span><span class="check">✓</span></div>
+            <div class="layout-desc">套餐 / 额外 / 总计三档积分进度一屏尽览</div>
+          </button>
+          <button class="layout-card" data-l="curve">
+            <svg viewBox="0 0 240 88"><rect width="240" height="88" fill="#000"/><circle cx="46" cy="44" r="23" fill="currentColor" opacity=".24"/><polyline points="96,60 114,54 132,58 152,34 172,40 192,24 210,30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <div class="layout-name"><span>Token 趋势舱</span><span class="check">✓</span></div>
+            <div class="layout-desc">近 5 天积分消耗曲线，数据不足自动切近几小时</div>
+          </button>
+          <button class="layout-card" data-l="focus">
+            <svg viewBox="0 0 240 88"><rect width="240" height="88" fill="#000"/><circle cx="120" cy="38" r="25" fill="currentColor" opacity=".28"/><rect x="92" y="72" width="56" height="5" rx="2.5" fill="currentColor" opacity=".7"/></svg>
+            <div class="layout-name"><span>纯享悬浮舱</span><span class="check">✓</span></div>
+            <div class="layout-desc">角色居中悬浮，极简只保留模型与上下文</div>
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">实时性能监控 <span id="perfBadge" class="badge" style="margin-left:6px">读取中</span></h3><p class="card-sub">单帧提交耗时反映绘制性能；慢间隔占比在网页批量拉图或保存快照时会短暂升高</p></div>
+          <button class="btn sm" id="perfRefreshBtn">刷新</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:10px" id="perfGrid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">主题配色</h3><p class="card-sub">默认从每只 Buddy 的立绘中提炼专属主色，也可固定为你喜欢的颜色</p></div>
+        </div>
+        <div class="seg" id="themeModeSeg">
+          <button data-m="cat">跟随 Buddy 配色</button>
+          <button data-m="custom">自定义主色</button>
+        </div>
+        <div class="swatches" id="swatches"></div>
+        <div class="theme-preview-bar" id="themePreviewBar"></div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title" style="margin-bottom:8px">显示细节</h3>
+        <div class="setting-row">
+          <div><div class="t">事件文案风格</div><div class="d">主题包装按当前喵人设换说法（如星际喵显示「星际铀矿采集中」）</div></div>
+          <div class="seg" id="hookStyleSeg">
+            <button data-s="theme">主题包装</button>
+            <button data-s="zh">标准中文</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div><div class="t">显示分组与会话信息</div><div class="d">在伴航状态舱底部展示当前分组和会话名称</div></div>
+          <label class="switch"><input type="checkbox" id="swFooter"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="t">跟随 WorkBuddy 当前装备形象</div><div class="d" id="followHint">自动同步你在 WorkBuddy 图鉴里选择的喵；手动点选换肤会自动关闭跟随</div></div>
+          <label class="switch"><input type="checkbox" id="swFollowCat"><span class="slider"></span></label>
+        </div>
+        <div class="setting-row">
+          <div><div class="t">显示实时动态事件</div><div class="d">在信息列中显示最新事件或当前喵的主题包装短语</div></div>
+          <label class="switch"><input type="checkbox" id="swHook"><span class="slider"></span></label>
+        </div>
+      </section>
+    </div>
+
+    <!-- Tab 2 图鉴 -->
+    <div class="tab-pane" id="pane-cats">
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">Buddy 图鉴</h3><p class="card-sub">点击卡片即刻换装 · 鼠标悬停卡片可预览官方原生动作</p></div>
+        </div>
+        <div class="filter-bar">
+          <input class="search" id="catSearch" placeholder="搜索名字或称号，如：咒语、摸鱼、UR…">
+          <div class="rchips" id="rarityChips">
+            <button class="rchip on" data-r="ALL">全部</button>
+            <button class="rchip" data-r="UR">UR</button>
+            <button class="rchip" data-r="SSR">SSR</button>
+            <button class="rchip" data-r="SR">SR</button>
+            <button class="rchip" data-r="R">R</button>
+          </div>
+        </div>
+        <div class="setting-row" style="padding:6px 0 14px;border:0">
+          <div class="t" style="font-size:12px;color:var(--sub)" id="ownedLabel">只看我已拥有的 Buddy</div>
+          <label class="switch"><input type="checkbox" id="onlyOwned"><span class="slider"></span></label>
+        </div>
+        <div class="cat-grid" id="catGrid"></div>
+      </section>
+    </div>
+
+    <!-- Tab 3 数据 -->
+    <div class="tab-pane" id="pane-data">
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">三档积分</h3><p class="card-sub">口径与官方积分页一致：显示已用 / 总额度与使用百分比</p></div>
+          <button class="btn btn-sm btn-ghost" id="goCreditsView">在棱镜查看</button>
+        </div>
+        <div id="tiersPreview" style="padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:14px"></div>
+
+        <div style="background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px">
+                <span class="dot" id="syncDot"></span><span id="syncStatusTitle">自动同步运行中</span>
+              </div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="syncStatusSub">--</div>
+            </div>
+            <button class="btn btn-sm btn-primary" id="syncNowBtn">立即同步一次</button>
+          </div>
+        </div>
+
+        <div style="background:rgba(61,230,196,.04);border:1px solid var(--accent-ring);border-radius:14px;padding:14px 16px">
+          <div style="font-size:13px;font-weight:600;margin-bottom:4px">连接 WorkBuddy 账号（官方 OAuth 授权）</div>
+          <div style="font-size:12px;color:var(--sub);line-height:1.6">无需安装任何其他工具。点下方按钮在浏览器打开官方登录页确认一次即可，之后本机服务会自己保存并自动续期令牌，每 1~2 分钟自动同步真实三档积分和消耗曲线。</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-primary" id="oauthBtn">浏览器授权登录</button>
+            <button class="btn btn-ghost btn-sm" id="oauthLogoutBtn" style="display:none">退出授权登录</button>
+          </div>
+          <div id="oauthMsg" style="font-size:12px;color:var(--muted);margin-top:10px"></div>
+        </div>
+
+        <details style="margin-top:14px">
+          <summary style="font-size:12px;color:var(--muted)">手动填写积分（备用，自动同步开启时以真实数据为准）</summary>
+          <div class="tier-table" style="margin-top:12px">
+            <span>档位</span><span>已用积分</span><span>总额度</span><span>重置天数（选填）</span>
+            <b>套餐</b><input class="num-in" type="number" id="in_bu" placeholder="已用"><input class="num-in" type="number" id="in_bt" placeholder="总额"><input class="num-in" type="number" id="in_br" placeholder="如 11">
+            <b>额外</b><input class="num-in" type="number" id="in_eu" placeholder="已用"><input class="num-in" type="number" id="in_et" placeholder="总额"><span></span>
+            <b>总计</b><input class="num-in" type="number" id="in_tu" placeholder="已用"><input class="num-in" type="number" id="in_tt" placeholder="总额"><input class="num-in" type="number" id="in_tr" placeholder="如 11">
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px">
+            <span style="font-size:11px;color:var(--muted)">填写某档总额后保存，未填的档位保持原值</span>
+            <button class="btn btn-primary btn-sm" id="saveTiersBtn">保存积分</button>
+          </div>
+        </details>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title" id="seriesCardTitle">消耗趋势</h3><p class="card-sub" id="seriesDesc">--</p></div>
+          <span class="chip-pill" id="seriesBadge">--</span>
+        </div>
+        <div id="bigChartWrap" style="background:#000;border-radius:14px;padding:12px;border:1px solid var(--line)"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px">说明：官方请求明细按「积分」计量，同步后曲线展示精确的近 5 天账单积分消耗（不足 2 天数据时自动显示近 8 小时）。</div>
+      </section>
+    </div>
+
+    <!-- Tab 4 设备 -->
+    <div class="tab-pane" id="pane-device">
+      <section class="card">
+        <div class="card-head">
+          <div><h3 class="card-title">实时事件流</h3><p class="card-sub">棱镜右侧动态行同步展示此处最新动态</p></div>
+          <button class="btn btn-sm btn-ghost" id="refreshHooksBtn">刷新</button>
+        </div>
+        <div class="hook-hero">
+          <div><div style="font-size:11px;color:var(--muted);margin-bottom:3px">最新动态</div><div class="hook-code" id="heroHook">--</div></div>
+          <div style="text-align:right"><div style="font-size:13px;color:var(--text)" id="heroTool">--</div><div style="font-size:11px;color:var(--muted)" id="heroAge">--</div></div>
+        </div>
+        <div class="hook-list" id="hookList"></div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title" style="margin-bottom:10px">棱镜设备</h3>
+        <div class="kv-line"><span>设备局域网地址</span><span class="num" id="devHost" style="color:var(--text)">--</span></div>
+        <div class="kv-line"><span>当前显示布局</span><span id="devLayout" style="color:var(--text)">--</span></div>
+        <div class="kv-line"><span>当前装扮 Buddy</span><span id="devCat" style="color:var(--text)">--</span></div>
+        <div class="kv-line"><span>累计投喂次数</span><span class="num" id="devFeed" style="color:var(--text)">0</span></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+          <button class="btn btn-primary btn-sm" id="launchBtn">唤醒到前台运行</button>
+          <button class="btn btn-ghost btn-sm" id="exitBtn">退回桌面</button>
+          <button class="btn btn-ghost btn-sm" id="resetCfgBtn">恢复默认外观</button>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:16px;line-height:1.7">
+          棱镜机身按键：LEFT / RIGHT 切换 Buddy 皮肤 · UP 切换四种布局 · DOWN 投喂小饼干 · HOME 返回桌面。<br>
+          也可以直接轻敲棱镜顶部或轻晃机身触发投喂。
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title" style="margin-bottom:10px">电脑本地服务与使用帮助</h3>
+        <p style="font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 12px">模型、上下文、积分和事件数据由电脑上的桥接服务提供。在新电脑或新系统上安装时，下载本地服务包按下面步骤操作即可（含开机自启，无需每次手动开窗口）。</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <a class="btn btn-primary btn-sm" id="helpDlZip" href="#" target="_blank" style="text-decoration:none">下载本地服务 zip</a>
+          <a class="btn btn-ghost btn-sm" id="helpReleasePage" href="#" target="_blank" style="text-decoration:none">GitHub 发布页</a>
+          <a class="btn btn-ghost btn-sm" id="helpDetailPage" href="/wb_buddy/about" target="_blank" style="text-decoration:none">查看应用详情页 ↗</a>
+        </div>
+        <div class="setting-row" style="border-top:1px solid var(--line);padding-top:12px">
+          <div><div class="t">WorkBuddy 实时事件钩子</div><div class="d" id="hookInstState">正在检查安装状态…</div></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary btn-sm" id="hookInstallBtn">复制配置片段</button>
+            <button class="btn btn-ghost btn-sm" id="hookUninstallBtn">卸载</button>
+          </div>
+        </div>
+        <details style="margin-top:10px">
+          <summary style="font-size:12px;color:var(--accent);cursor:pointer">Mac / Windows 手动安装步骤与备用命令</summary>
+          <div style="font-size:12px;color:var(--sub);line-height:1.8;margin-top:10px">
+            <b style="color:var(--text)">macOS</b>：解压 zip → 右键打开 <code>Mac安装本地服务.command</code>（或终端执行下方命令）→ 按提示输入棱镜 IP → 系统询问网络连接时点「允许」。
+            <pre style="background:#0a1016;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px;color:var(--accent);white-space:pre-wrap;word-break:break-all;margin-top:6px" id="cmdMac">python3 bridge/wb_bridge.py --device ...</pre>
+            <b style="color:var(--text)">Windows</b>：安装 Python 3.10+（勾选 Add to PATH）→ 解压 zip → 双击 <code>Windows安装本地服务.bat</code> → 输入棱镜 IP → 防火墙弹窗勾选「专用网络」允许。也可在解压目录 PowerShell 执行：
+            <pre style="background:#0a1016;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px;color:var(--accent);white-space:pre-wrap;word-break:break-all;margin-top:6px" id="cmdWin">python bridge\wb_bridge.py --device ...</pre>
+            停止桥接：结束任务管理器/活动监视器中对应的 python 进程（脚本未写入任何系统开机自启项）。
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<div class="modal-mask" id="wizModal">
+  <div class="modal-box">
+    <div class="wiz-head">
+      <div style="font-weight:700;font-size:15px">WorkBuddy桌宠 新手引导</div>
+      <button class="btn btn-ghost btn-sm" id="wizCloseBtn">稍后设置</button>
+    </div>
+    <div class="wiz-dots" id="wizDots"><span class="on"></span><span></span><span></span><span></span></div>
+    <div class="wiz-body">
+      <div class="wiz-step on" data-s="1">
+        <h3>欢迎！先确认棱镜和电脑的连接</h3>
+        <p class="wiz-sub">WB Buddy 住在你的分光棱镜里，工作数据来自同一局域网电脑上的本地服务。我们先检查它们是否已经连上。</p>
+        <div class="wiz-check"><span>棱镜设备（<span id="wizDevIp">--</span>）</span><span style="color:var(--accent)">在线运行中</span></div>
+        <div class="wiz-check"><span>电脑本地桥接服务</span><span id="wizBridgeState">检查中…</span></div>
+        <div id="wizPairBox" style="display:none;background:rgba(61,230,196,.05);border:1px solid var(--accent-ring);border-radius:12px;padding:12px;margin-top:10px">
+          <div style="font-size:12px;color:var(--sub)">填入电脑的局域网地址（例如 http://192.168.1.50:8765）：</div>
+          <input class="wiz-in" id="wizBridgeInput" placeholder="http://你的电脑局域网IP:8765">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+            <span style="font-size:11px;color:var(--muted)" id="wizPairMsg">配对信息只需保存一次</span>
+            <button class="btn btn-primary btn-sm" id="wizPairBtn">测试并配对</button>
+          </div>
+        </div>
+      </div>
+      <div class="wiz-step" data-s="2">
+        <h3>安装电脑本地服务与实时事件</h3>
+        <p class="wiz-sub">开启电脑本地服务自启后，重启电脑也不用再手动开窗口；事件钩子能让喵用专属人设短语实时汇报工作状态。</p>
+        <div class="wiz-check"><span>本地服务一键安装包（含 Mac / Windows 自启脚本）</span><span style="color:var(--sub);font-size:12px">下载解压即用</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <a class="btn btn-primary btn-sm" id="wizDlZip" href="#" target="_blank" style="text-decoration:none">下载本地服务安装包 zip</a>
+          <button class="btn btn-ghost btn-sm" id="wizCopyCmdMac">复制 Mac 命令</button>
+          <button class="btn btn-ghost btn-sm" id="wizCopyCmdWin">复制 Windows 命令</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px">下载 zip 解压后，Mac 双击 <b>Mac安装本地服务.command</b>，Windows 双击 <b>Windows安装本地服务.bat</b>。防火墙弹窗记得选「专用网络」允许。</div>
+        <div class="wiz-check">
+          <div><div>实时事件钩子（可选）</div><div style="font-size:11px;color:var(--muted)" id="wizHookSub">为保护配置安全，不自动改配置；点右侧按钮复制手动配置片段</div></div>
+          <button class="btn btn-primary btn-sm" id="wizHookBtn">复制配置片段</button>
+        </div>
+      </div>
+      <div class="wiz-step" data-s="3">
+        <h3>授权登录，同步你的三档积分</h3>
+        <p class="wiz-sub">点下方按钮打开 WorkBuddy 官方登录页，确认账号后桥接自动保存并续期令牌，每 1~2 分钟自动同步套餐/额外/总积分和消耗曲线。</p>
+        <div class="wiz-check"><span>当前积分同步状态</span><span id="wizOauthState" style="color:var(--sub)">检查中…</span></div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
+          <button class="btn btn-primary" id="wizOauthBtn">浏览器授权登录</button>
+          <button class="btn btn-ghost btn-sm" id="wizSyncNowBtn">立即同步一次</button>
+        </div>
+        <div id="wizOauthMsg" style="font-size:12px;color:var(--muted);margin-top:12px">授权完成后此处会自动显示已连接。</div>
+      </div>
+      <div class="wiz-step" data-s="4">
+        <h3>挑一只喜欢的伙伴和界面</h3>
+        <p class="wiz-sub">全部 23 款喵随时可在「Buddy 图鉴」里更换。你可以直接选一只，或勾选自动跟随你在 WorkBuddy 官方图鉴里选择的装备形象。</p>
+        <div class="wiz-cats" id="wizCatRow"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0" id="wizLayoutRow">
+          <span class="chip" data-l="split" style="cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px">伴航状态舱</span>
+          <span class="chip" data-l="credits" style="cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px">能量积分舱</span>
+          <span class="chip" data-l="curve" style="cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px">Token 趋势舱</span>
+          <span class="chip" data-l="focus" style="cursor:pointer;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:12px">纯享悬浮舱</span>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px;cursor:pointer">
+          <input type="checkbox" id="wizFollowCheck" checked> 自动跟随我在 WorkBuddy 里选择的装备形象
+        </label>
+      </div>
+    </div>
+    <div class="wiz-foot">
+      <span style="font-size:12px;color:var(--muted)" id="wizStepLabel">第 1 步 / 共 4 步</span>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost" id="wizPrevBtn">上一步</button>
+        <button class="btn btn-primary" id="wizNextBtn">下一步</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BRIDGE = String(window.WB_BRIDGE || "").replace(/\/+$/, "");
+const B = p => BRIDGE + p;
+const ROUTE_BASE = window.PRISM_ROUTE_BASE || '/wb_buddy';
+function devOrigin(){
+  if (location.port === '') return location.origin;
+  const ip = window.PRISM_DEVICE_IP || (S && S.device_host);
+  return ip ? ('http://' + ip) : '';
+}
+function devUrl(p){ const o = devOrigin(); return o ? (o + ROUTE_BASE + p) : null; }
+function assetUrl(fn){
+  const du = devUrl('/asset?f=' + encodeURIComponent(fn));
+  return du || B('/sprites/' + fn);
+}
+// 固件不支持 OPTIONS 预检且 req.headers 为空，跨域写请求用 text/plain 简单 POST + 页面注入令牌
+const UI_TOKEN = String(window.PRISM_UI_TOKEN || '');
+const UI_HEADERS = { 'Content-Type': 'text/plain' };
+function normalizeBridgeInput(raw){
+  raw = String(raw || '').trim().replace(/\/+$/, '').replace(/\s+/g, '');
+  if (/^http:\/\/[\d.]+$/.test(raw)) raw += ':8765';
+  const m = raw.match(/^http:\/\/(\d+)\.(\d+)\.(\d+)\.(\d+):(\d+)$/);
+  if (!m) return { err: '请输入形如 http://192.168.1.50:8765 的地址（使用 http:// 与局域网 IPv4）' };
+  const oct = m.slice(1,5).map(Number), port = Number(m[5]);
+  if (oct.some(x => x > 255) || port < 1 || port > 65535) return { err: 'IP 段需 0~255，端口需 1~65535' };
+  const [a,b] = oct;
+  const isLan = a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31);
+  if (!isLan || a === 127) return { err: '不能填 127.0.0.1 或公网地址：127.0.0.1 对棱镜是它自己，请填电脑 Wi-Fi 的局域网 IP' };
+  return { url: `http://${oct.join('.')}:${port}` };
+}
+async function devCmd(obj){
+  const u = devUrl('/api/local_ui');
+  if (!u) return null;
+  try{
+    const r = await fetch(u, { method: 'POST', headers: UI_HEADERS, body: JSON.stringify({ ...(obj || {}), token: UI_TOKEN }) });
+    if (!r.ok) return null;
+    return await r.json();
+  }catch(e){ return null; }
+}
+async function devInfo(){
+  const u = devUrl('/api/info');
+  if (!u) return null;
+  try{ return await fetch(u, { method: 'GET' }).then(r => r.json()); }catch(e){ return null; }
+}
+// 当 Mac 桥接不在线时，用棱镜本地状态维持模拟屏与换肤切布局可用
+let localS = null;
+function applyLocalStateToPreview(di){
+  if (S && S.account_sync !== undefined && S.cfg) return false; // 已连着真实桥接则不覆盖
+  if (!localS){
+    localS = {
+      cat_id: (di && di.cat_id) || 16, cat_name: (CAT_NAMES[(di && di.cat_id) || 16] || 'Buddy'),
+      layout: (di && di.layout) || 'split', rarity: 'R', mode: 'idle', status_zh: '本地模式',
+      model: '--', ctx_text: '--', ctx_pct: 0, show_footer: true, show_hook: true, hook_style: 'theme',
+      cfg: { theme_mode: 'cat', custom_color: '#3DE6C4', hook_style: 'theme', show_footer: true, show_hook: true },
+      tiers: [], sessions: [], running_count: 0, unread_count: 0, feed_count: 0, time_hm: new Date().toTimeString().slice(0,5),
+      weather_bottom_text: '', account_sync: {}, series: { label: '本地模式', ys: [0,0,0,0,0], x_labels: [] },
+      hook_line: '电脑桥接未连接 · 可本地换肤互动', hook_display: '本地互动模式',
+      colors: { c1: 0x4ADBA8, c2: 0x4ADBA8, dim: 0x1D6B5A, track: 0x13332E, line: 0x12332E, text: 0xEEF5F4, muted: 0x8BA5A6, amber: 0xF5B95F, green: 0x4ADBA8 }
+    };
+  }
+  if (di){ if (di.cat_id) localS.cat_id = di.cat_id; if (di.layout) localS.layout = di.layout; localS.cat_name = CAT_NAMES[localS.cat_id] || localS.cat_name; }
+  S = localS;
+  return true;
+}
+function withTimeout(p, ms){ return Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]); }
+async function pickCatBoth(cid){
+  cid = Number(cid);
+  if (localS && S === localS){ localS.cat_id = cid; localS.cat_name = CAT_NAMES[cid] || localS.cat_name; }
+  const tasks = [devCmd({ cat_id: cid })];
+  if (BRIDGE) tasks.push(withTimeout(api('/ui', 'POST', { cat_id: cid }), 2500).catch(() => null));
+  await Promise.all(tasks);
+  refreshState();
+}
+async function setLayoutBoth(l){
+  if (localS && S === localS) localS.layout = l;
+  const tasks = [devCmd({ layout: l })];
+  if (BRIDGE) tasks.push(withTimeout(api('/config', 'POST', { layout: l }), 2500).catch(() => null));
+  await Promise.all(tasks);
+  refreshState();
+}
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hex = n => '#' + (Number(n || 0) >>> 0).toString(16).padStart(6, '0').slice(-6);
+const hexToRgb = h => { const v = parseInt(h.replace('#',''),16); return [(v>>16)&255,(v>>8)&255,v&255]; };
+const rgba = (h,a) => { const [r,g,b]=hexToRgb(h); return `rgba(${r},${g},${b},${a})`; };
+const RARITY_COLOR = { UR:'#FFD166', SSR:'#D896FF', SR:'#62B6FF', R:'#4ADBA8' };
+const LAYOUT_NAMES = { split:'伴航状态舱', credits:'能量积分舱', curve:'Token 趋势舱', focus:'纯享悬浮舱' };
+const LAYOUT_ORDER = ['split','credits','curve','focus'];
+const CAT_NAMES = {1:'量子喵',2:'甜心喵',3:'像素喵',4:'拿铁喵',5:'花艺喵',6:'暗影喵',7:'星际喵',8:'龙焰喵',9:'大圣喵',10:'熬夜喵',11:'暴富喵',12:'金算喵',13:'镜头喵',14:'学院喵',15:'档案喵',16:'斜杠喵',17:'滑板喵',18:'摸鱼喵',19:'雷达喵',20:'设计喵',21:'咒语喵',22:'好事喵',23:'和平精英喵'};
+
+let S = null;
+let simFeedUntil = 0, lastFeedSeq = null;
+let animFrame = 1, lastAnimStep = 0;
+let viewMode = 'sim'; // sim | shot
+let shotInFlight = false;
+let shotsDirtyUrl = '';
+let catFilter = { q:'', r:'ALL', owned:false };
+let activeHoverTimer = null;
+const spriteCache = {};
+const SWATCHES = ['#3DE6C4','#62B6FF','#B28DFF','#F5B95F','#FF8FA3','#8CE85A','#FFD166','#FF7A59'];
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 2100);
+}
+
+function showPairBanner(show, msg){
+  const el = $('#pairBanner');
+  if (el) { el.style.display = show ? 'block' : 'none'; if (msg) $('#pairMsg').textContent = msg; }
+}
+$('#pairSaveBtn').addEventListener('click', async () => {
+  const chk = normalizeBridgeInput($('#pairUrlInput').value);
+  if (chk.err) { $('#pairMsg').textContent = chk.err; return; }
+  const raw = chk.url;
+  $('#pairMsg').textContent = '正在测试与电脑的连接…';
+  try{
+    await fetch(raw + '/state', { method: 'GET' }).then(r => r.json());
+  }catch(e){
+    $('#pairMsg').textContent = '连不上该地址，请确认电脑上桥接服务已启动、IP 正确，且电脑防火墙允许局域网访问。';
+    return;
+  }
+  // 测试通过后写入棱镜本地配置（仅当当前页面由棱镜托管时）
+  try{
+    const bridgeSaveUrl = devUrl('/api/bridge');
+    if (!bridgeSaveUrl) throw new Error('未获取到棱镜地址');
+    const u = new URL(bridgeSaveUrl, location.origin);
+    const r = await fetch(u.toString(), { method: 'POST', headers: UI_HEADERS, body: JSON.stringify({ url: raw, token: UI_TOKEN }) }).then(x => x.json());
+    if (!r.ok) throw new Error(r.message || '保存失败');
+    $('#pairMsg').textContent = '配对成功，正在刷新…';
+    setTimeout(() => location.reload(), 600);
+  }catch(e){
+    $('#pairMsg').textContent = '保存到棱镜失败：' + e;
+  }
+});
+
+async function api(path, method='GET', body){
+  const opt = { method, headers:{'Content-Type':'application/json'} };
+  if (body !== undefined) opt.body = JSON.stringify(body);
+  const r = await fetch(B(path), opt);
+  return r.json();
+}
+
+// 品牌图标与设备导航（兼容设备托管路径 /wb_buddy/ 与 Mac 本地路径）
+$('#brandAvatar').src = assetUrl('c21_1.bmp');
+const devIp = String(window.PRISM_DEVICE_IP || '');
+const isOnDevice = location.port === '' && devIp && location.hostname === devIp;
+const homeUrl = isOnDevice ? '/main' : (devIp ? ('http://' + devIp + '/main') : '/main');
+$('#backHomeBtn').href = homeUrl;
+$('#topExitBtn').addEventListener('click', async () => {
+  await devCmd({ act: 'exit' });
+  await prismNativePost('/api/system/exit');
+  toast('已请求棱镜退出应用回到桌面（点「唤醒到前台运行」可重新打开）');
+});
+
+/* ---------- 积分自动同步与官方 OAuth 登录 ---------- */
+let oauthPollTimer = null;
+function fmtTime(ts){ return ts ? new Date(ts*1000).toLocaleTimeString('zh-CN',{hour12:false}) : '--'; }
+
+$('#syncNowBtn').addEventListener('click', async () => {
+  const btn = $('#syncNowBtn'); btn.disabled = true; btn.textContent = '同步中…';
+  try{
+    const r = await api('/credits_sync_now','POST',{});
+    if (r.ok) toast(`已同步 ${r.account_name}：三档积分 + ${r.events} 条消耗记录`);
+    else toast('同步未完成：' + (r.error || '请检查登录态'));
+  }catch(e){ toast('同步异常：' + e); }
+  btn.disabled = false; btn.textContent = '立即同步一次';
+  refreshState();
+});
+
+$('#oauthBtn').addEventListener('click', async () => {
+  const btn = $('#oauthBtn'); btn.disabled = true;
+  try{
+    const r = await api('/oauth/start','POST',{});
+    const safeUrl = (r && typeof r.url === 'string' && /^https:\/\//i.test(r.url)) ? r.url : '';
+    if (safeUrl) window.open(safeUrl, '_blank', 'noopener');
+    const msgBox = $('#oauthMsg');
+    msgBox.textContent = safeUrl ? '已发起官方授权，若浏览器未自动打开请点击 ' : (r.error || '已发起官方授权');
+    if (safeUrl){
+      const a = document.createElement('a');
+      a.href = safeUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.style.color = 'var(--accent)'; a.textContent = '这里打开登录页 ↗';
+      msgBox.appendChild(a);
+    }
+    btn.textContent = '等待浏览器授权…';
+    clearInterval(oauthPollTimer);
+    oauthPollTimer = setInterval(async () => {
+      try{
+        const s = await api('/oauth/status');
+        const st = (s && s.oauth && s.oauth.status) || '';
+        if (st === 'done'){
+          clearInterval(oauthPollTimer);
+          btn.disabled = false; btn.textContent = '浏览器授权登录';
+          $('#oauthMsg').textContent = (s.oauth.message || '授权成功') + '，积分已自动同步';
+          toast('授权登录成功，积分已自动同步到棱镜');
+          refreshState();
+        } else if (st === 'error'){
+          clearInterval(oauthPollTimer);
+          btn.disabled = false; btn.textContent = '重新发起授权登录';
+          $('#oauthMsg').textContent = s.oauth.message || '授权失败';
+        }
+      }catch(e){}
+    }, 1800);
+  }catch(e){
+    btn.disabled = false; $('#oauthMsg').textContent = '发起失败：' + e;
+  }
+});
+
+$('#oauthLogoutBtn').addEventListener('click', async () => {
+  await api('/oauth/logout','POST',{});
+  toast('已退出授权登录');
+  refreshState();
+});
+
+/* ---------- 跟随官方装扮与帮助卡 ---------- */
+$('#swFollowCat').addEventListener('change', async e => {
+  const on = e.target.checked;
+  await api('/config', 'POST', { follow_wb_cat: on });
+  if (on) { toast('已开启跟随 WorkBuddy 官方装备，正在同步…'); setTimeout(() => refreshState(), 1800); }
+  else toast('已关闭跟随，固定使用当前选择的喵');
+});
+$('#hookInstallBtn').addEventListener('click', async () => {
+  const r = await api('/hooks/install', 'POST', {});
+  if (r.manual_only) {
+    copyText(r.snippet);
+    $('#hookInstState').textContent = '配置片段已复制！请手动打开 ' + (r.settings_path || 'settings.json') + '，合并到顶层 hooks 后保存（不配置也不影响模型和积分显示）。';
+    toast('钩子配置已复制，请手动合并到 settings.json');
+  } else {
+    toast('操作失败：' + (r.message || ''));
+  }
+});
+$('#hookUninstallBtn').addEventListener('click', async () => {
+  const r = await api('/hooks/uninstall', 'POST', {});
+  $('#hookInstState').textContent = '手动移除方法：用文本编辑器打开 settings.json，删除 hooks 中 url 指向 ' + (r.url || '.../wb_buddy/hook') + ' 的条目并保存即可（本服务不代改你的配置文件）。';
+  toast('已显示手动移除步骤（不自动改配置文件）');
+});
+async function refreshHooksStatus(){
+  try{
+    const st = await api('/hooks/status');
+    $('#hookInstState').textContent = st.installed ? ('已检测到手动配置的钩子（' + (st.hook_items||0) + ' 条事件通道）') : '未配置实时事件钩子（不影响积分和模型显示；需要时可点右侧按钮复制手动配置片段）';
+  }catch(e){ $('#hookInstState').textContent = '连接桥接后可查看状态'; }
+}
+
+/* ---------- 新手引导向导（4 步） ---------- */
+let wizStep = 1, wizPollTimer = null;
+const WIZ_PICK_CATS = [16, 21, 7, 18, 9, 4];
+function openWiz(){
+  wizStep = 1; renderWizStep();
+  $('#wizModal').classList.add('open');
+  clearInterval(wizPollTimer);
+  wizPollTimer = setInterval(() => { if (wizStep === 1 || wizStep === 3) wizRefreshLive(); }, 2000);
+  wizRefreshLive();
+}
+function closeWiz(markDone){
+  $('#wizModal').classList.remove('open');
+  clearInterval(wizPollTimer);
+  if (markDone){
+    try{ localStorage.setItem('wb_buddy_onboarded_v1', '1'); }catch(e){}
+    if ($('#wizFollowCheck').checked) api('/config','POST',{follow_wb_cat:true}).then(()=>refreshState());
+  }
+}
+$('#openWizBtn').addEventListener('click', openWiz);
+$('#wizCloseBtn').addEventListener('click', () => closeWiz(false));
+
+function renderWizStep(){
+  $$('.wiz-step').forEach(el => el.classList.toggle('on', Number(el.dataset.s) === wizStep));
+  $$('#wizDots span').forEach((el, i) => el.classList.toggle('on', i < wizStep));
+  $('#wizStepLabel').textContent = `第 ${wizStep} 步 / 共 4 步`;
+  $('#wizPrevBtn').style.visibility = wizStep === 1 ? 'hidden' : 'visible';
+  $('#wizNextBtn').textContent = wizStep === 4 ? '完成设置，开始陪伴' : '下一步';
+  wizRefreshLive();
+  if (wizStep === 4){
+    $('#wizCatRow').innerHTML = WIZ_PICK_CATS.map(cid => {
+      const c = ((S && S.cats) || []).find(x => x.id === cid);
+      const name = (c && c.name) || CAT_NAMES[cid] || '';
+      const th = assetUrl('c' + String(cid).padStart(2,'0') + '_1.bmp');
+      return `<div class="wiz-cat ${S && S.cat_id === cid ? 'on' : ''}" data-cid="${cid}"><img src="${th}" alt=""><div style="margin-top:4px">${esc(name)}</div></div>`;
+    }).join('');
+    $$('#wizCatRow .wiz-cat').forEach(el => el.onclick = async () => {
+      $('#wizFollowCheck').checked = false;
+      await pickCatBoth(Number(el.dataset.cid));
+      renderWizStep();
+    });
+    if (S) $('#wizFollowCheck').checked = !!S.follow_wb_cat;
+    $$('#wizLayoutRow .chip').forEach(el => {
+      const active = S && S.layout === el.dataset.l;
+      el.style.borderColor = active ? 'var(--accent)' : 'var(--line)';
+      el.style.color = active ? 'var(--accent)' : 'var(--text)';
+      el.onclick = async () => { await setLayoutBoth(el.dataset.l); renderWizStep(); };
+    });
+  }
+}
+$('#wizPrevBtn').addEventListener('click', () => { if (wizStep > 1){ wizStep--; renderWizStep(); } });
+$('#wizNextBtn').addEventListener('click', () => {
+  if (wizStep < 4){ wizStep++; renderWizStep(); } else closeWiz(true);
+});
+
+async function wizRefreshLive(){
+  if ($('#wizDevIp')) $('#wizDevIp').textContent = S && S.device_host ? S.device_host : '--';
+  const brState = $('#wizBridgeState'), pairBox = $('#wizPairBox');
+  if (brState){
+    if (S){
+      brState.textContent = '已连接 ✓'; brState.style.color = '#5df2b8';
+      if (pairBox) pairBox.style.display = 'none';
+    }else{
+      brState.textContent = '未连接'; brState.style.color = 'var(--amber)';
+      if (pairBox) pairBox.style.display = 'block';
+    }
+  }
+  if (wizStep === 3){
+    const stEl = $('#wizOauthState');
+    if (S && S.account_sync && S.account_sync.ok){
+      stEl.textContent = '已连接：' + (S.account_sync.account_name || '已授权账号'); stEl.style.color = '#5df2b8';
+    }else if (stEl){ stEl.textContent = '尚未授权（不影响模型与上下文显示）'; stEl.style.color = 'var(--amber)'; }
+  }
+}
+$('#wizPairBtn').addEventListener('click', async () => {
+  const chk = normalizeBridgeInput($('#wizBridgeInput').value);
+  if (chk.err) { $('#wizPairMsg').textContent = chk.err; return; }
+  const raw = chk.url;
+  $('#wizPairMsg').textContent = '正在测试连接…';
+  try{
+    await fetch(raw + '/state', { method: 'GET' }).then(r => r.json());
+    const wu = new URL(devUrl('/api/bridge') || (ROUTE_BASE + '/api/bridge'), location.origin);
+    const r = await fetch(wu.toString(), { method: 'POST', headers: UI_HEADERS, body: JSON.stringify({ url: raw, token: UI_TOKEN }) }).then(x => x.json());
+    if (!r.ok) throw new Error(r.message || '保存失败');
+    $('#wizPairMsg').textContent = '配对成功，正在刷新…';
+    setTimeout(() => location.reload(), 600);
+  }catch(e){ $('#wizPairMsg').textContent = '连接或保存失败：' + (e && e.message ? e.message : '请检查电脑桥接是否已启动'); }
+});
+$('#wizHookBtn').addEventListener('click', async () => {
+  const r = await api('/hooks/install', 'POST', {});
+  if (r.manual_only) {
+    copyText(r.snippet);
+    $('#wizHookSub').textContent = '配置片段已复制！请手动粘贴合并到 settings.json 的 hooks 字段后保存（可选步骤，跳过不影响积分）。';
+    toast('已复制钩子配置片段，请手动合并保存');
+  } else {
+    $('#wizHookSub').textContent = '获取配置失败，请稍后重试';
+  }
+});
+$('#wizOauthBtn').addEventListener('click', () => {
+  $('#oauthBtn').click();
+  $('#wizOauthMsg').textContent = '已发起授权，请在打开的官方页面确认账号…';
+});
+$('#wizSyncNowBtn').addEventListener('click', async () => {
+  const r = await api('/credits_sync_now','POST',{});
+  $('#wizOauthMsg').textContent = r.ok ? `同步成功：${r.account_name}` : ('同步失败：' + (r.error || '请先授权登录'));
+  refreshState();
+});
+function copyText(t){
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(()=>toast('命令已复制，粘贴到终端执行即可')).catch(()=>toast('复制失败，请手动复制'));
+  else toast('当前浏览器不支持自动复制，请展开帮助手动复制');
+}
+$('#wizCopyCmdMac').addEventListener('click', () => copyText(`python3 "${(S && S.install_dir) || '~/.workbuddy/wb-buddy'}/wb_bridge.py" --device ${S?S.device_host:''}`));
+$('#wizCopyCmdWin').addEventListener('click', () => copyText(`python "${(S && S.install_dir) || '%USERPROFILE%\\.workbuddy\\wb-buddy'}\\wb_bridge.py" --device ${S?S.device_host:''}`));
+
+/* ---------- 标签切换 ---------- */
+$$('#tabsNav .tab-btn').forEach(b => b.addEventListener('click', () => {
+  $$('#tabsNav .tab-btn').forEach(x => x.classList.toggle('on', x === b));
+  $$('.tab-pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + b.dataset.tab));
+  if (b.dataset.tab === 'device') loadHooks();
+}));
+
+/* ---------- 静态控件绑定 ---------- */
+$('#swatches').innerHTML = SWATCHES.map(c => `<div class="sw" data-c="${c}" style="background:${c};--sw:${c}" title="${c}"></div>`).join('')
+  + `<label class="color-input-wrap" title="自定义颜色"><input type="color" id="customPicker" value="#3DE6C4"><span class="hex-text" id="pickerHex">#3DE6C4</span></label>`;
+
+$$('.layout-card').forEach(c => c.addEventListener('click', async () => {
+  const l = c.dataset.l;
+  await setLayoutBoth(l);
+  toast('已切换到「' + LAYOUT_NAMES[l] + '」');
+}));
+
+$$('#themeModeSeg button').forEach(b => b.addEventListener('click', async () => {
+  await api('/config','POST',{theme_mode:b.dataset.m});
+  refreshState();
+}));
+
+$$('#swatches .sw').forEach(el => el.addEventListener('click', async () => {
+  const col = el.dataset.c;
+  $('#customPicker').value = col; $('#pickerHex').textContent = col;
+  await api('/config','POST',{custom_color:col, theme_mode:'custom'});
+  refreshState();
+}));
+$('#customPicker').addEventListener('input', e => { $('#pickerHex').textContent = e.target.value.toUpperCase(); });
+$('#customPicker').addEventListener('change', async e => {
+  await api('/config','POST',{custom_color:e.target.value.toUpperCase(), theme_mode:'custom'});
+  toast('自定义主题色已应用');
+  refreshState();
+});
+
+$('#swFooter').addEventListener('change', e => api('/config','POST',{show_footer:e.target.checked}));
+$$('#hookStyleSeg button').forEach(b => b.addEventListener('click', async () => {
+  await api('/config','POST',{hook_style:b.dataset.s});
+  toast(b.dataset.s === 'theme' ? '已开启喵设主题包装文案' : '已切换为标准中文事件文案');
+  refreshState().then(() => loadHooks());
+}));
+$('#swHook').addEventListener('change', e => api('/config','POST',{show_hook:e.target.checked}));
+
+function cycleCat(delta){
+  const cur = S ? S.cat_id : 16;
+  const next = ((cur - 1 + delta + 23) % 23) + 1;
+  pickCatBoth(next).then(() => { toast('已换上 ' + (CAT_NAMES[next]||next)); });
+}
+$('#prevCatBtn').onclick = () => cycleCat(-1);
+$('#nextCatBtn').onclick = () => cycleCat(1);
+$('#nextLayoutBtn').onclick = () => {
+  const curL = S ? S.layout : 'split';
+  const next = LAYOUT_ORDER[(LAYOUT_ORDER.indexOf(curL) + 1) % LAYOUT_ORDER.length];
+  setLayoutBoth(next).then(() => { toast('布局：' + LAYOUT_NAMES[next]); });
+};
+async function doFeed(){
+  triggerSimDrops();
+  await devCmd({ act: 'feed' });
+  if (BRIDGE) api('/feed_now','POST',{}).catch(()=>{});
+  toast('嗷呜！巧克力曲奇投喂中');
+  setTimeout(() => refreshState(), 600);
+}
+$('#topFeedBtn').onclick = doFeed;
+$('#stageFeedBtn').onclick = doFeed;
+$('#goCreditsView').onclick = async () => { await setLayoutBoth('credits'); toast('棱镜已切到能量积分舱'); };
+
+async function prismNativePost(path){
+  const o = devOrigin() || ('http://' + (S && S.device_host || ''));
+  if (!o) return false;
+  try{ await fetch(o + path, { method: 'POST', mode: 'no-cors' }); return true; }catch(e){ return false; }
+}
+$('#launchBtn').onclick = async () => {
+  const ok = await prismNativePost('/api/system/launch?id=wb_buddy');
+  toast(ok ? '已请求棱镜唤醒运行 WB Buddy' : '唤醒失败：未获取到棱镜地址');
+  setTimeout(() => refreshState(), 2500);
+};
+$('#exitBtn').onclick = async () => {
+  await devCmd({ act: 'exit' });
+  const ok = await prismNativePost('/api/system/exit');
+  toast(ok ? '棱镜已退回桌面' : '操作失败');
+};
+$('#resetCfgBtn').onclick = async () => {
+  await api('/config','POST',{layout:'split',theme_mode:'cat',custom_color:'#0EC7A8',show_footer:true,show_hook:true});
+  toast('已恢复默认外观'); refreshState();
+};
+
+/* ---------- 图鉴 ---------- */
+function renderCats(){
+  if (!S) return;
+  if (!S.cats){
+    S.cats = Object.keys(CAT_NAMES).map(k => ({ id: Number(k), name: CAT_NAMES[k], rarity: (k==='9'||k==='11')?'UR':'R', soul: '' }));
+  }
+  const owned = new Set(S.owned_ids || []);
+  const list = S.cats.filter(c => {
+    if (catFilter.r !== 'ALL' && c.rarity !== catFilter.r) return false;
+    if (catFilter.owned && !owned.has(c.id)) return false;
+    if (catFilter.q){
+      const q = catFilter.q.toLowerCase();
+      if (!(c.name + ' ' + (c.soul||'') + ' ' + c.rarity).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+  $('#catGrid').innerHTML = list.map(c => {
+    const id2 = String(c.id).padStart(2,'0');
+    const ac = '#' + Number(c.accent||0x3de6c4).toString(16).padStart(6,'0');
+    const rcol = RARITY_COLOR[c.rarity] || RARITY_COLOR.R;
+    return `<div class="cat-card ${Number(c.id)===Number(S.cat_id)?'sel':''}" data-cid="${Number(c.id)}" style="--cat-glow:${rgba(ac,.16)}">
+      <span class="r-badge" style="color:${rcol}">${esc(c.rarity)}</span>
+      ${owned.has(c.id)?'<span class="owned-mark" title="已解锁">✓</span>':''}
+      <img src="${assetUrl('c' + id2 + '_1.bmp')}" data-id2="${id2}" alt="${esc(c.name)}">
+      <div class="n">${esc(c.name)}</div>
+      <div class="s"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${ac};vertical-align:middle;margin-right:4px"></span>${esc(c.rarity)} 专属色</div>
+    </div>`;
+  }).join('') || `<div style="grid-column:1/-1;color:var(--muted);padding:24px;text-align:center">没有找到符合条件的 Buddy</div>`;
+
+  $$('#catGrid .cat-card').forEach(card => {
+    const id2 = card.querySelector('img').dataset.id2;
+    card.addEventListener('mouseenter', () => {
+      stopHoverAnim();
+      // 先预载本喵全部 12 帧到缓存，避免切帧时出现未加载完成的裂图或闪烁
+      for (let k = 1; k <= 12; k++) getSprite(`c${id2}_${k}.bmp`);
+      let f = 1;
+      activeHoverTimer = setInterval(() => {
+        f = (f % 12) + 1;
+        const imObj = getSprite(`c${id2}_${f}.bmp`);
+        if (imObj.complete && imObj.naturalWidth > 0){
+          card.querySelector('img').src = imObj.src;
+        }
+      }, 150);
+    });
+    card.addEventListener('mouseleave', () => {
+      stopHoverAnim();
+      card.querySelector('img').src = assetUrl('c' + id2 + '_1.bmp');
+    });
+    card.addEventListener('click', () => {
+      pickCatBoth(Number(card.dataset.cid)).then(() => {
+        toast('已换上 ' + card.querySelector('.n').textContent);
+      });
+    });
+  });
+}
+function stopHoverAnim(){ if (activeHoverTimer){ clearInterval(activeHoverTimer); activeHoverTimer = null; } }
+
+$('#catSearch').addEventListener('input', e => { catFilter.q = e.target.value.trim(); renderCats(); });
+$('#onlyOwned').addEventListener('change', e => { catFilter.owned = e.target.checked; renderCats(); });
+$$('#rarityChips .rchip').forEach(b => b.addEventListener('click', () => {
+  $$('#rarityChips .rchip').forEach(x => x.classList.toggle('on', x === b));
+  catFilter.r = b.dataset.r; renderCats();
+}));
+
+/* ---------- 积分与趋势 ---------- */
+$('#saveTiersBtn').onclick = async () => {
+  const val = id => $(id).value.trim();
+  const manual_tiers = {};
+  if (val('#in_bt')) manual_tiers.base = {used:Number(val('#in_bu')||0), total:Number(val('#in_bt')), reset_days:val('#in_br')};
+  if (val('#in_et')) manual_tiers.extra = {used:Number(val('#in_eu')||0), total:Number(val('#in_et')), reset_days:null};
+  if (val('#in_tt')) manual_tiers.total = {used:Number(val('#in_tu')||0), total:Number(val('#in_tt')), reset_days:val('#in_tr')};
+  if (!Object.keys(manual_tiers).length) { toast('请至少填写一档的总额度'); return; }
+  const r = await api('/credit','POST',{manual_tiers});
+  toast(r.ok ? '积分已保存并同步到棱镜' : '保存失败');
+  refreshState();
+};
+
+function renderDataPanel(){
+  if (!S) return;
+  const roles = ['var(--accent)','var(--amber)','var(--green)'];
+  $('#tiersPreview').innerHTML = (S.tiers||[]).map((t,i) => `
+    <div class="tier-preview-row">
+      <span style="color:var(--sub);font-weight:550">${esc(t.name)}</span>
+      <div class="pbar"><div class="pfill" style="width:${Math.min(100,Number(t.pct)||0)}%;background:${roles[i%3]}"></div></div>
+      <span class="num" style="color:var(--text);font-weight:600">${esc(t.pct_text)}</span>
+      <span class="num" style="color:var(--sub);font-family:ui-monospace,Menlo,monospace">${esc(t.val_text)}</span>
+      <span style="color:var(--muted);text-align:right">${esc(t.reset_text || '')}</span>
+    </div>`).join('');
+
+  const s = S.series || {ys:[],x_labels:[],label:'',note:''};
+  const metric = s.metric || 'Token';
+  if ($('#seriesCardTitle')) $('#seriesCardTitle').textContent = metric + ' 消耗趋势';
+  $('#seriesBadge').textContent = `${s.label} · ${s.note||''}`;
+  $('#seriesDesc').textContent = s.label === '近5天' ? ('近 5 天每日' + metric + '消耗（账单明细汇总）') : ('近 8 小时' + metric + '消耗（近期账单数据不足 2 天自动切换）');
+  drawBigChart(s);
+
+  const meta = S.token_meta || {};
+  if (!document.activeElement || !['bu','bt','br','eu','et','tu','tt','tr'].some(k => document.activeElement.id === 'in_'+k)){
+    const raw = S.tiers_raw || {};
+    const fill = (p, o) => { if (o && o.used !== undefined){ $(p+'u').value = Math.round(o.used*100)/100; $(p+'t').value = o.total; if ($(p+'r')) $(p+'r').value = o.reset_days ?? ''; } };
+    if (raw.base) fill('#in_b', raw.base);
+    if (raw.extra) fill('#in_e', raw.extra);
+    if (raw.total) fill('#in_t', raw.total);
+  }
+  const last = meta.last_sync ? new Date(meta.last_sync*1000).toLocaleTimeString('zh-CN',{hour12:false}) : '尚未同步账单';
+  $('#seriesBadge').title = '上次账单同步：' + last;
+}
+
+function drawBigChart(s){
+  const W=560,H=170,padL=18,padR=18,padT=20,padB=34;
+  const ys = (s.ys && s.ys.length>=3) ? s.ys : [0,0,0];
+  const n = ys.length, c = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3de6c4';
+  const pts = ys.map((v,i) => [padL + i*(W-padL-padR)/Math.max(1,n-1), padT + (1 - Math.min(100,Number(v)||0)/100)*(H-padT-padB-14)]);
+  let line = `M ${pts.map(p=>p.map(x=>x.toFixed(1)).join(' ')).join(' L ')}`;
+  const area = line + ` L ${pts[n-1][0].toFixed(1)} ${H-padB} L ${pts[0][0].toFixed(1)} ${H-padB} Z`;
+  const xl = s.x_labels || [];
+  $('#bigChartWrap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+    <defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${c}" stop-opacity="0.32"/><stop offset="100%" stop-color="${c}" stop-opacity="0"/>
+    </linearGradient></defs>
+    ${[0.2,0.5,0.8].map(p=>{const y=padT+p*(H-padT-padB-14);return `<line x1="${padL}" x2="${W-padR}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.06)" stroke-dasharray="3 4"/>`;}).join('')}
+    <path d="${area}" fill="url(#gArea)"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="#07090e" stroke="${c}" stroke-width="2"/>`).join('')}
+    <text x="${W-padR}" y="13" text-anchor="end" fill="${c}" font-size="11" font-family="sans-serif">${esc(s.peak_text||'')}</text>
+    <text x="${padL}" y="${H-9}" fill="#5f6f83" font-size="11" font-family="sans-serif">${esc(xl[0]||'')}</text>
+    <text x="${W/2}" y="${H-9}" text-anchor="middle" fill="#5f6f83" font-size="11" font-family="sans-serif">${esc(xl[1]||'')}</text>
+    <text x="${W-padR}" y="${H-9}" text-anchor="end" fill="#5f6f83" font-size="11" font-family="sans-serif">${esc(xl[2]||'')}</text>
+  </svg>`;
+}
+
+/* ---------- 钩子与设备 ---------- */
+async function loadHooks(){
+  try{
+    const r = await fetch(B('/hook_debug')).then(x=>x.json());
+    const list = (r.recent||[]).slice().reverse();
+    $('#heroHook').textContent = r.current_label || S?.hook_display || '--';
+    const first = list[0];
+    $('#heroTool').textContent = first ? (first.sub || '') : '等待工作动态';
+    $('#heroAge').textContent = r.count ? ('累计 ' + r.count + ' 次') : '产生工作事件后会自动更新';
+    const now = Date.now()/1000;
+    $('#hookList').innerHTML = list.map(ev => {
+      const age = Math.max(0, Math.round(now - ev.t));
+      const t = age < 3 ? '刚刚' : (age < 60 ? age+' 秒前' : Math.floor(age/60)+' 分钟前');
+      return `<div class="hook-item" title="${esc(ev.event)} ${esc(ev.raw_tool)}"><span class="ev"><span class="dot accent" style="width:5px;height:5px"></span>${esc(ev.label)}</span><span style="color:var(--sub)">${esc(ev.sub)}${ev.sub ? ' · ' : ''}${t}</span></div>`;
+    }).join('') || `<div style="font-size:12px;color:var(--muted);padding:14px;text-align:center">暂无动态记录。与 WorkBuddy 对话或使用工具时会实时出现在这里。</div>`;
+  }catch(e){}
+}
+$('#refreshHooksBtn').onclick = loadHooks;
+
+/* ---------- 状态拉取与 UI 同步 ---------- */
+let catsRenderedFor = '';
+async function refreshState(){
+  try{
+    S = await api('/state');
+    applyAccent();
+    syncControls();
+    renderDataPanel();
+    const sig = S.cat_id + '|' + catFilter.q + '|' + catFilter.r + '|' + catFilter.owned + '|' + (S.owned_ids||[]).length;
+    // 图鉴每次保持刷新以反映选中态（若正在悬停动画则不重建 DOM）
+    if (!activeHoverTimer) renderCats();
+    showPairBanner(false);
+  }catch(e){
+    $('#prismPillText').textContent = '桥接未连接';
+    const di = await devInfo();
+    if (di){
+      const keepLayout = S && S.layout;
+      applyLocalStateToPreview(di);
+      if (keepLayout && S) S.layout = keepLayout;
+      try{ applyAccent(); }catch(e){}
+      try{ syncControls(); }catch(e){}
+      if (!activeHoverTimer){ try{ renderCats(); }catch(e){} }
+    }
+    if (BRIDGE || (window.WB_BRIDGE !== undefined)) showPairBanner(true, BRIDGE ? ('已配置的桥接地址 ' + BRIDGE + ' 暂时无响应，可在上方重新填写正确地址后保存。') : '');
+  }
+}
+
+function applyAccent(){
+  if (!S || !S.colors) return;
+  const c1 = hex(S.colors.c1);
+  document.documentElement.style.setProperty('--accent', c1);
+  document.documentElement.style.setProperty('--accent-soft', rgba(c1,.12));
+  document.documentElement.style.setProperty('--accent-ring', rgba(c1,.35));
+}
+
+function syncControls(){
+  if (!S) return;
+  $$('.layout-card').forEach(c => c.classList.toggle('on', c.dataset.l === S.layout));
+  $$('#themeModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === S.cfg.theme_mode));
+  $$('#hookStyleSeg button').forEach(b => b.classList.toggle('on', b.dataset.s === (S.cfg.hook_style || 'theme')));
+  $$('#swatches .sw').forEach(el => el.classList.toggle('on', S.cfg.theme_mode==='custom' && el.dataset.c.toLowerCase() === S.cfg.custom_color.toLowerCase()));
+  $('#swFooter').checked = !!S.show_footer;
+  if ($('#swFollowCat')) $('#swFollowCat').checked = !!S.follow_wb_cat;
+  if ($('#followHint')){
+    const fi = S.follow_info || {};
+    if (!S.follow_wb_cat) {
+      $('#followHint').textContent = '当前为手动模式（开启开关即可自动跟随你在 WorkBuddy 图鉴里选择的喵）';
+    } else if (fi.ok === false) {
+      $('#followHint').textContent = '跟随暂不可用：' + (fi.error || '需先完成浏览器授权登录，授权后自动恢复同步官方装备形象');
+    } else {
+      $('#followHint').textContent = '当前官方装备：' + (fi.name || (S.cat_name||'')) + ' · 每 15 秒自动同步 WorkBuddy 里的换装';
+    }
+  }
+  if (S.release_url && $('#helpDlZip')){
+    const rel = S.release_url.replace(/\/+$/, '');
+    // 下载直链由桥接按 release_config 固定版本号生成；无直链字段时退回 Releases 标签页，绝不拼动态漂移地址
+    const zipUrl = S.release_zip_url || rel;
+    $('#helpDlZip').href = zipUrl;
+    $('#helpReleasePage').href = rel;
+    if ($('#wizDlZip')) $('#wizDlZip').href = zipUrl;
+  }
+  const devIp = S.device_host || '';
+  const svcDir = S.install_dir || '';
+  if ($('#cmdMac')) $('#cmdMac').textContent = (svcDir ? `python3 "${svcDir}/wb_bridge.py" --device ` : 'python3 bridge/wb_bridge.py --device ') + devIp + '\n# 可选：查看手动事件钩子配置指引（不自动改配置）\n' + (svcDir ? `python3 "${svcDir}/install_hooks.py"` : 'python3 bridge/install_hooks.py');
+  if ($('#cmdWin')) $('#cmdWin').textContent = (svcDir ? `python "${svcDir}\\wb_bridge.py" --device ` : 'python bridge\\wb_bridge.py --device ') + devIp + '\n:: 可选：查看手动事件钩子配置指引（不自动改配置）\n' + (svcDir ? `python "${svcDir}\\install_hooks.py"` : 'python bridge\\install_hooks.py');
+  if ($('#helpDetailPage')){
+    if (location.port !== '' && S.detail_url) $('#helpDetailPage').href = S.detail_url;
+    else $('#helpDetailPage').href = '/wb_buddy/about';
+  }
+  $('#swHook').checked = !!S.show_hook;
+  $('#ownedLabel').textContent = `只看我已拥有的 Buddy（${(S.owned_ids||[]).length} / ${(S.cats||[]).length}）`;
+
+  const c1 = hex(S.colors.c1), c2 = hex(S.colors.c2), tr = hex(S.colors.track);
+  $('#themePreviewBar').innerHTML = `
+    <span class="chip-pill"><span style="width:9px;height:9px;border-radius:50%;background:${c1}"></span>主色 ${c1.toUpperCase()}</span>
+    <span class="chip-pill"><span style="width:9px;height:9px;border-radius:50%;background:${c2}"></span>辅色 ${c2.toUpperCase()}</span>
+    <span class="chip-pill"><span style="width:9px;height:9px;border-radius:2px;background:${tr}"></span>轨道 ${tr.toUpperCase()}</span>`;
+
+  $('#brandAvatar').src = assetUrl('c' + String(S.cat_id).padStart(2,'0') + '_1.bmp');
+  $('#teleModel').textContent = S.model || '--';
+  $('#teleCtx').textContent = (S.ctx_detail || S.ctx_text || '') + ' (' + (S.ctx_pct ?? 0) + '%)';
+  $('#teleGroup').textContent = String(S.group_text || '--').replace(/^分组[:：]\s*/, '');
+  const fs = (S.sessions || [])[0] || {};
+  $('#teleCredit').textContent = fs.credits !== undefined ? ((Math.round(Number(fs.credits)*10)/10) + ' pt') : '--';
+  $('#teleDoing').textContent = S.doing_short || '--';
+  $('#runningHint').textContent = `${S.status_zh || ''} · 活跃会话 ${S.running_count ?? 0} 个`;
+  $('#simClock').textContent = S.clock || '--:--';
+
+  const as = S.account_sync || {};
+  const modeTxt = as.mode === 'oauth' ? '官方 OAuth 授权账号' : '自动同步';
+  $('#syncStatusTitle').textContent = as.ok ? `已自动连接：${as.account_name || '当前账号'}` : '自动同步暂未获取到积分';
+  $('#syncDot').className = 'dot' + (as.ok ? '' : ' amber');
+  $('#syncStatusSub').textContent = as.ok
+    ? `${modeTxt} · 上次同步 ${fmtTime(as.ts)} · 每 1~2 分钟自动刷新`
+    : (as.error || '可点击下方「浏览器授权登录」完成一次官方授权');
+  $('#oauthLogoutBtn').style.display = as.mode === 'oauth' ? 'inline-flex' : 'none';
+
+  $('#devHost').textContent = (S.device_host || '--') + (BRIDGE ? ' · 桥接: ' + BRIDGE : ' · 页面由设备托管');
+  $('#devLayout').textContent = LAYOUT_NAMES[S.layout] || S.layout;
+  $('#devCat').textContent = S.cat_name || '--';
+  $('#devFeed').textContent = S.feed_count || 0;
+  $('#heroHook').textContent = S.hook_display || '--';
+  $('#hookPillText').textContent = S.hook_display ? ('动态：' + S.hook_display) : '状态感知中';
+
+  if (typeof S.feed_seq === 'number'){
+    if (lastFeedSeq === null) lastFeedSeq = S.feed_seq;
+    else if (lastFeedSeq !== S.feed_seq){ lastFeedSeq = S.feed_seq; triggerSimDrops(); }
+  }
+}
+
+/* ---------- 320x240 实时模拟器（坐标与 Lua 完全一致，2x 超采样） ---------- */
+const canvas = $('#sim'), ctx = canvas.getContext('2d');
+function getSprite(fn){
+  if (spriteCache[fn]) return spriteCache[fn];
+  const im = new Image(); im.crossOrigin = 'anonymous'; im.src = assetUrl(fn); spriteCache[fn] = im; return im;
+}
+function txt(t,x,y,size,color,align,mono){
+  ctx.fillStyle = color || '#eef5f4';
+  ctx.font = mono ? `${size}px Menlo,"SF Mono",monospace` : `${size}px "PingFang SC",sans-serif`;
+  ctx.textAlign = align || 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(t == null ? '' : String(t), x, y);
+}
+function rect(x,y,w,h,col,r=1){
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.roundRect(x,y,Math.max(0,w),h,r); ctx.fill();
+}
+function cutChars(s,n){
+  s = String(s||''); return Array.from(s).length > n ? Array.from(s).slice(0,n).join('') + '…' : s;
+}
+function drawBarSim(x,y,w,h,pct,col,track){
+  rect(x,y,w,h,track,h); rect(x,y,Math.max(pct>0?3:0, w*Math.min(100,pct)/100),h,col,h);
+}
+
+const SIM_CAT_STYLE = {
+  1:{fx:'shimmer',pool:['💎','⚡','⭐','🪐'],tip:'量子充能'},2:{fx:'pulse',pool:['❤️','🍬','🌸','🍪'],tip:'甜心暴击'},
+  3:{fx:'shimmer',pool:['💎','⭐','⚡','🪙'],tip:'像素宝藏'},4:{fx:'pulse',pool:['☕','🍪','🍪','❤️'],tip:'咖啡续杯'},
+  5:{fx:'wave',pool:['🌸','☘️','❤️','⭐'],tip:'花开好运'},6:{fx:'pulse',pool:['🌙','💎','⭐','⚡'],tip:'暗影庇护'},
+  7:{fx:'shimmer',pool:['🪐','⭐','🌙','⚡'],tip:'星际补给'},8:{fx:'wave',pool:['⚡','🪙','💎','⭐'],tip:'龙焰爆发'},
+  9:{fx:'wave',pool:['🍑','🪙','⭐','💰'],tip:'蟠桃献瑞'},10:{fx:'pulse',pool:['🌙','☕','⭐','🍪'],tip:'熬夜能量'},
+  11:{fx:'wave',pool:['🪙','💰','🧧','🪙'],tip:'暴富金币雨'},12:{fx:'shimmer',pool:['🪙','💰','💎','🏅'],tip:'财源广进'},
+  13:{fx:'shimmer',pool:['⭐','❤️','💎','🌸'],tip:'闪光定格'},14:{fx:'shimmer',pool:['⭐','🏅','🌸','🍪'],tip:'智慧加持'},
+  15:{fx:'pulse',pool:['💎','🏅','⭐','🍪'],tip:'秩序归档'},16:{fx:'wave',pool:['⚡','🍬','⭐','❤️'],tip:'灵感跨界'},
+  17:{fx:'wave',pool:['⚡','🍬','⭐','💎'],tip:'风速加速'},18:{fx:'wave',pool:['🐟','🐟','❤️','🍪'],tip:'摸鱼投喂'},
+  19:{fx:'shimmer',pool:['⚡','💎','⭐','🏅'],tip:'信号锁定'},20:{fx:'pulse',pool:['🌸','🍬','❤️','💎'],tip:'灵感调色'},
+  21:{fx:'shimmer',pool:['⭐','💎','🌙','🌸'],tip:'咒语生效'},22:{fx:'wave',pool:['🧧','☘️','❤️','🌸','💰'],tip:'好事发生'},
+  23:{fx:'wave',pool:['🏅','⚡','🪙','⭐'],tip:'精英补给'}
+};
+let simDrops = [], simFeedTip = '';
+function mixHex(a,b,u){
+  const pa=parseInt(a.slice(1),16), pb=parseInt(b.slice(1),16);
+  const r=Math.round((pa>>16)+(((pb>>16)-(pa>>16))*u)), g=Math.round(((pa>>8)&255)+((((pb>>8)&255)-((pa>>8)&255))*u)), bl=Math.round((pa&255)+(((pb&255)-(pa&255))*u));
+  return 'rgb('+r+','+g+','+bl+')';
+}
+function drawHookFxSim(str, catId, mode, ts, c1, c2){
+  const fit = fitCanvasPx(str || '', 16, 132);
+  ctx.save(); ctx.font = '16px "PingFang SC",sans-serif'; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+  const chars = Array.from(fit);
+  const ws = chars.map(ch => ch.charCodeAt(0) > 255 ? 17 : 9);
+  const total = ws.reduce((a,b)=>a+b,0);
+  let x = 241 - total/2;
+  const st = SIM_CAT_STYLE[catId] || SIM_CAT_STYLE[21];
+  const active = (mode === 'working' || mode === 'thinking');
+  chars.forEach((ch,i)=>{
+    const cx = x + ws[i]/2; x += ws[i];
+    let y = 141, col = c1;
+    if (active){
+      if (st.fx === 'shimmer'){
+        const pos = (ts/105) % (chars.length+5) - 1.5, d = Math.abs((i+1)-pos);
+        col = d<0.85 ? '#FFF8DE' : (d<1.8 ? mixHex(c1,'#FFFFFF',0.55) : mixHex(c1,c2,0.22));
+      } else if (st.fx === 'wave'){
+        const sv = Math.sin(ts/120 - i*0.72);
+        if (sv > 0) y -= Math.round(sv*4.5);
+        col = sv > 0.72 ? '#FFE066' : mixHex(c1,c2,0.28);
+      } else {
+        const u = (Math.sin(ts/230 - i*0.48)+1)*0.5;
+        col = u>0.86 ? mixHex(mixHex(c1,c2,u),'#FFFFFF',0.5) : mixHex(c1,c2,u);
+        y += Math.round(Math.sin(ts/230 - i*0.48)*1.2);
+      }
+    }
+    ctx.fillStyle = col; ctx.fillText(ch, cx, y);
+  });
+  ctx.restore();
+}
+function triggerSimDrops(){
+  simFeedUntil = Date.now() + 2500;
+  const st = SIM_CAT_STYLE[S.cat_id||21] || SIM_CAT_STYLE[21];
+  simDrops = [];
+  const ch = st.pool[Math.floor(Math.random()*st.pool.length)];
+  simFeedTip = '随机掉落';
+  for (let i=0;i<9;i++){
+    simDrops.push({ kind:'e', ch: ch, x0:(S.layout==='focus'?160:84)+(Math.random()*132-66), delay:Math.random()*650, dur:1180+Math.random()*370, sw:4+Math.random()*7 });
+  }
+}
+function fitCanvasPx(s, size, maxW){
+  s = String(s || '');
+  ctx.font = size + 'px Montserrat, "PingFang SC", sans-serif';
+  if (ctx.measureText(s).width <= maxW) return s;
+  let lo=0, hi=Math.min(s.length, 60), best='…';
+  while(lo<=hi){ const mid=(lo+hi)>>1; const cand=s.slice(0,mid)+'…'; if(ctx.measureText(cand).width<=maxW){ best=cand; lo=mid+1; } else hi=mid-1; }
+  return best;
+}
+const SIM_MOOD = {
+  1:['悠闲','推演中','演算中'],2:['发甜中','烘焙中','想配方'],3:['挂机中','敲码中','读档中'],4:['放松','冲煮中','闻香中'],
+  5:['晒太阳','培育中','修枝中'],6:['隐匿中','巡逻中','追踪中'],7:['漫游','航行中','测星轨'],8:['蓄能','锻造中','聚焰中'],
+  9:['打盹','降妖中','探路中'],10:['瞌睡','硬撑中','犯困中'],11:['躺赚','掘金中','算收益'],12:['喝茶','算账中','看盘中'],
+  13:['取景','拍摄中','调光圈'],14:['预习','刷题中','记笔记'],15:['整理','归档中','校对错'],16:['跨界','多线忙','连思路'],
+  17:['热身','冲刺中','找路线'],18:['摸鱼中','暗中忙','走神中'],19:['监听中','定位中','分析中'],20:['找灵感','抠细节','画草图'],
+  21:['冥想中','施法中','念咒中'],22:['攒好运','送好事','沾喜气'],23:['蹲草中','刚枪中','看地图']
+};
+function simTopStatus(S){
+  const cid = S.cat_id||21, m = (SIM_MOOD[cid]||SIM_MOOD[21]);
+  const w = S.mode==='working' ? m[1] : (S.mode==='thinking' ? m[2] : m[0]);
+  return (S.cat_name||'Buddy') + '：' + w;
+}
+const SIM_FRAME_MS = {1:333,2:333,3:333,4:333,5:333,6:333,7:166,8:334,9:334,10:418,11:334,12:333,13:333,14:333,15:333,16:334,17:334,18:334,19:334,20:332,21:332,22:166,23:208};
+let simNextFrameMs = 0, simPreloadCat = 0, simLastGoodImg = null, simLastGoodCat = 0;
+function renderSim(ts){
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.clearRect(0,0,320,240);
+  ctx.fillStyle = '#000'; ctx.fillRect(0,0,320,240);
+  if (!S){ requestAnimationFrame(renderSim); return; }
+
+  const C = S.colors || {};
+  const c1 = hex(C.c1), c2 = hex(C.c2), track = hex(C.track), line = hex(C.line), mut = '#8BA5A6', white = '#EEF5F4', amber = '#F5B95F';
+  const isFeed = Date.now() < simFeedUntil;
+  const modeCol = {idle:'#4ADBA8',working:'#3DE6C4',thinking:'#62B6FF',success:'#4ADBA8',error:'#FF6473',pet:'#F5B95F'}[S.mode] || '#4ADBA8';
+
+  const animPlaying = (S.mode === 'working' || S.mode === 'thinking');
+  const nowMs = Date.now();
+  if (animPlaying){
+    if (!simNextFrameMs || nowMs - simNextFrameMs > 1200) simNextFrameMs = nowMs;
+    if (nowMs >= simNextFrameMs){ animFrame = (animFrame % 12) + 1; simNextFrameMs += (SIM_FRAME_MS[S.cat_id||21]||333); if (simNextFrameMs < nowMs) simNextFrameMs = nowMs + 120; }
+  } else { animFrame = 1; simNextFrameMs = nowMs + 200; }
+  const cidPad = String(S.cat_id).padStart(2,'0');
+  if (simPreloadCat !== S.cat_id){ simPreloadCat = S.cat_id; for (let f=1; f<=12; f++) getSprite(`c${cidPad}_${f}.bmp`); }
+  let im = getSprite(`c${cidPad}_${animFrame}.bmp`);
+  if (!(im.complete && im.naturalWidth)){
+    // 当前帧尚未加载完成时回退最近已绘制帧，避免模拟器在换帧间隙闪黑/空窗
+    if (simLastGoodCat === S.cat_id && simLastGoodImg && simLastGoodImg.complete && simLastGoodImg.naturalWidth) im = simLastGoodImg;
+  }
+  if (im.complete && im.naturalWidth){ simLastGoodImg = im; simLastGoodCat = S.cat_id; }
+  const hx = S.layout === 'focus' ? 78 : 2, hy = 28;
+  rect(10,10,6,6,isFeed?amber:modeCol,3);
+  txt(isFeed ? (simFeedTip||'好耶') : simTopStatus(S), 22, 6, 12, white);
+  txt(S.top_time_text || S.time_hm || '--:--', 310, 4, 16, white, 'right', true);
+  rect(10,26,300,1,line,0);
+  if (im.complete && im.naturalWidth) ctx.drawImage(im, hx, hy, 164, 168);
+  ctx.fillStyle = white; ctx.font = '16px "PingFang SC",sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(S.weather_bottom_text || '', 10, 228);
+  ctx.textBaseline = 'top';
+
+  if (S.layout === 'split'){
+    txt('模型', 172, 33, 12, mut);
+    const mStr = String(S.model||'--');
+    let mFs = 10;
+    for (const fs of [14,12,10]) { ctx.font = fs + 'px Montserrat, sans-serif'; if (ctx.measureText(mStr).width <= 132){ mFs = fs; break; } }
+    txt(fitCanvasPx(mStr, mFs, 130), 172, 50, mFs, c1, 'left', true);
+    rect(172,68,138,1,line,0);
+    txt('上下文', 172, 78, 12, mut);
+    txt(Math.round(S.ctx_pct||0)+'%', 310, 78, 20, white, 'right', true);
+    drawBarSim(172,100,138,4,S.ctx_pct||0,c1,track);
+    txt(S.ctx_detail||S.ctx_text||'', 172, 111, 12, mut, 'left', true);
+    drawHookFxSim(String(S.hook_line || S.doing_short || ''), S.cat_id||21, S.mode, ts, c1, C.c2!=null?hex(C.c2):c1);
+    if (S.show_footer){
+      const full = String(S.group_merged_text || S.group_text || '');
+      ctx.save(); ctx.beginPath(); ctx.rect(172, 174, 138, 19); ctx.clip();
+      ctx.font = '12px "PingFang SC",sans-serif'; ctx.fillStyle = white; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      const tw = ctx.measureText(full).width;
+      if (tw <= 136 || S.mode === 'idle'){ ctx.fillText(full, 172, 175); }
+      else {
+        const gap = 44, span = tw + gap;
+        const off = ((ts * 0.032) % span);
+        ctx.fillText(full, 172 - off, 175);
+        ctx.fillText(full, 172 - off + span, 175);
+      }
+      ctx.restore();
+    }
+    txt('运行中', 172, 196, 12, mut);
+    txt(String(S.running_count ?? 0), 203, 212, 20, c1, 'center', true);
+    txt('待查看', 238, 196, 12, mut);
+    txt(String(S.unread_count ?? 0), 274, 212, 20, amber, 'center', true);
+    } else if (S.layout === 'credits'){
+    const roles = [c1, amber, hex(C.green || 0x4ADBA8)];
+    (S.tiers||[]).slice(0,3).forEach((t,i) => {
+      const y = 40 + i*58;
+      txt(fitCanvasPx(String(t.name||''),12,70), 172, y, 12, mut);
+      txt(fitCanvasPx(String(t.pct_text||'--'),16,80), 310, y-2, 16, white, 'right', true);
+      drawBarSim(172,y+22,138,4,t.pct||0,roles[i],track);
+      txt(fitCanvasPx(String(t.val_text||''),12,76), 172, y+30, 12, mut, 'left', true);
+      txt(fitCanvasPx(String(t.reset_text||'').replace('天后重置','天重置'),12,56), 310, y+30, 12, mut, 'right', true);
+    });
+  } else if (S.layout === 'curve'){
+    const s = S.series || {ys:[],x_labels:[]};
+    txt(fitCanvasPx(String(s.label||''),12,72), 170, 40, 12, white);
+    txt(fitCanvasPx(String(s.note||''),12,78), 310, 40, 12, mut, 'right', true);
+    txt(fitCanvasPx(String(s.peak_text||''),12,138), 170, 64, 12, c1);
+    [96,122,148].forEach(gy => rect(170,gy,140,1,track,0));
+    const ys = s.ys || [], n = ys.length;
+    if (n >= 3){
+      ctx.strokeStyle = c1; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath();
+      const pts = ys.map((v,i)=>[170+Math.round((i*140)/Math.max(1,n-1)), 144-Math.round(Math.max(0,Math.min(100,Number(v)||0))*0.44)]);
+      pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+      ctx.stroke();
+      for (let i=0;i<5;i++){
+        const sf = i*(n-1)/4, i0 = Math.floor(sf), f = sf - i0;
+        const a = pts[i0], b = pts[Math.min(n-1,i0+1)];
+        rect(Math.round(a[0]+(b[0]-a[0])*f)-2, Math.round(a[1]+(b[1]-a[1])*f)-2, 5, 5, c1, 3);
+      }
+      const xl = s.x_labels || [];
+      txt(fitCanvasPx(String(xl[0]||''),12,44),170,157,12,mut,'left',true);
+      txt(fitCanvasPx(String(xl[1]||''),12,48),240,157,12,mut,'center',true);
+      txt(fitCanvasPx(String(xl[2]||''),12,44),310,157,12,mut,'right',true);
+    }
+    rect(170,196,140,1,track,0);
+    txt('上下文',170,216,12,mut);
+    txt(fitCanvasPx(String(S.ctx_detail||''),12,88),310,216,12,white,'right',true);
+  } else if (S.layout === 'focus'){
+    txt(fitCanvasPx(String(S.model||'--')+' · '+Math.round(S.ctx_pct||0)+'%', 12, 162), 310, 216, 12, c1, 'right', true);
+  }
+
+  // 投喂掉落：按当前喵专属掉落池绘制 emoji 与烟花粒子（与棱镜端主题池一致）
+  if (isFeed){
+    const el = Math.max(0, 2500 - (simFeedUntil - Date.now()));
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '24px sans-serif';
+    for (const d of simDrops){
+      const let_ = el - d.delay;
+      if (let_ < 0) continue;
+      if (d.kind === 'e'){
+        const p = let_ / d.dur;
+        if (p <= 1){
+          const py = 46 + p*120, px = d.x0 + Math.sin(p*5.6)*d.sw;
+          ctx.fillText(d.ch, px, py);
+        }
+      } else if (let_ < 430){
+        const py = 202 - (let_/430)*150;
+        ctx.fillStyle = '#FFF6C8'; ctx.fillRect(d.fx-1, py-6, 3, 5);
+      } else {
+        const bt = (let_-430)/1250;
+        if (bt <= 1){
+          const ease = 1-(1-bt)*(1-bt);
+          const cols = ['#FFE066','#FF5C8A','#4ADBA8','#62B6FF','#D896FF','#FF9248'];
+          for(let k=0;k<14;k++){
+            if (bt>0.6 && (Math.floor(el/70)+k)%2) continue;
+            const a = k*(Math.PI*2/14)+d.seed, r = ease*44;
+            ctx.fillStyle = cols[k%cols.length];
+            ctx.fillRect(d.fx+Math.cos(a)*r-2, d.fy+Math.sin(a)*r+bt*bt*28-2, 4, 4);
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+  requestAnimationFrame(renderSim);
+}
+
+
+async function fetchPerfPanel(){
+  try {
+    const url = devUrl('/api/info') || (ROUTE_BASE + '/api/info');
+    const u = new URL(url, location.origin);
+    const r = await fetch(u.toString(), { cache: 'no-store' });
+    const d = await r.json();
+    const p = (d && d.perf) || {};
+    const sys = p.sys || {};
+    const fps = Number(p.canvas_fps||0), avg = Number(p.draw_avg_ms||0), mx = Number(p.draw_max_ms||0), slow = Number(p.canvas_slow_pct||0);
+    const good = mx < 15 && slow < 20;
+    const badge = $('#perfBadge');
+    if (badge){ badge.textContent = good ? '流畅' : (mx < 35 ? '正常负载' : '高负载'); badge.style.background = good ? 'rgba(74,219,168,.18)' : 'rgba(245,185,95,.2)'; badge.style.color = good ? '#4ADBA8' : '#F5B95F'; }
+    const cells = [
+      ['主循环节拍频率', fps ? fps.toFixed(1) + ' Hz' : '--'],
+      ['单帧提交耗时', avg.toFixed(2) + ' ms（峰值 ' + mx + ' ms）'],
+      ['主循环慢间隔占比', slow + '%'],
+      ['原版对齐帧间隔 / 实测动作帧率', (p.frame_ms ? (p.frame_ms + ' ms/帧 · ' + Number(p.anim_fps||0).toFixed(1) + ' fps（休息静止为 0）') : '--')],
+      ['换猫 12 帧预载', (p.preload_ms||0) + ' ms（分片完成）'],
+      ['CPU 频率 / 占用', (p.cpu_mhz||240) + ' MHz · C0 ' + (sys.cpu0??'-') + '% C1 ' + (sys.cpu1??'-') + '%'],
+      ['内存占用', sys.ram_pct != null ? sys.ram_pct + '%' : '--'],
+      ['当前布局', (LAYOUT_NAMES[d.layout]||d.layout||'--')],
+    ];
+    const g = $('#perfGrid');
+    if (g) g.innerHTML = cells.map(c => `<div style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02)"><div style="font-size:12px;color:var(--muted)">${esc(c[0])}</div><div style="font-size:15px;font-weight:700;margin-top:4px">${esc(c[1])}</div></div>`).join('');
+  } catch (e) { const b=$('#perfBadge'); if (b) b.textContent = '棱镜未连接'; }
+}
+setInterval(fetchPerfPanel, 1500);
+setTimeout(fetchPerfPanel, 400);
+if ($('#perfRefreshBtn')) $('#perfRefreshBtn').addEventListener('click', () => { fetchPerfPanel(); toast('已刷新性能数据'); });
+
+/* ---------- 舞台视图与快照闭环 ---------- */
+function setViewMode(v){
+  viewMode = v;
+  $$('#stageSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('#sim').style.display = v === 'sim' ? 'block' : 'none';
+  $('#realShot').style.display = v === 'shot' && $('#realShot').src ? 'block' : 'none';
+  $('#stageCaption').textContent = v === 'sim' ? '官方原生动作 · 320 × 240 实时渲染' : '棱镜真实屏幕实拍回传';
+}
+$$('#stageSeg button').forEach(b => b.addEventListener('click', () => {
+  setViewMode(b.dataset.v);
+  if (b.dataset.v === 'shot' && !$('#realShot').getAttribute('src')) takeShot();
+}));
+
+async function takeShot(){
+  if (shotInFlight) return;
+  shotInFlight = true;
+  const btn = $('#shotBtn'); btn.disabled = true; btn.textContent = '抓取中…';
+  setViewMode('shot');
+  $('#shotMsg').textContent = '正在让棱镜拍摄屏幕…';
+  $('#shotMsg').style.color = 'var(--accent)';
+  const tryLoadImg = async (url) => new Promise(resolve => {
+    const im = $('#realShot');
+    const to = setTimeout(() => resolve(false), 5000);
+    im.onload = () => { clearTimeout(to); resolve(true); };
+    im.onerror = () => { clearTimeout(to); resolve(false); };
+    im.src = url;
+  });
+  try{
+    let ok = false;
+    // 本地离线兜底与在线快路径都尝试：先测本地 shot_seq 是否推进
+    const info0 = await withTimeout(devInfo(), 1800);
+    if (info0){
+      const prev = info0.shot_seq || 0;
+      await devCmd({ act: 'shot' });
+      for (let i=0;i<20;i++){
+        await new Promise(r => setTimeout(r, 300));
+        const cur = await withTimeout(devInfo(), 1500);
+        if (cur && (cur.shot_seq || 0) > prev){
+          const origin = devOrigin();
+          const url = origin + '/api/system/fs/file?path=/sd/data/wb_shot.png&t=' + Date.now();
+          if (await tryLoadImg(url)){ $('#realShot').style.display = 'block'; ok = true; }
+          break;
+        }
+      }
+    }
+    if (!ok && BRIDGE){
+      await api('/shot','POST',{});
+      for (let i=0;i<24;i++){
+        await new Promise(r=>setTimeout(r,600));
+        const st = await api('/shot_status');
+        if (st && st.ready){
+          if (await tryLoadImg(B('/shot_image?t=' + Date.now()))){ $('#realShot').style.display = 'block'; ok = true; break; }
+        }
+      }
+    }
+    if (ok){
+      $('#shotMsg').textContent = '已抓取最新真机画面 ' + new Date().toLocaleTimeString('zh-CN',{hour12:false});
+      toast('真机快照抓取成功');
+    } else {
+      $('#shotMsg').textContent = '抓取超时：请确认棱镜正在前台运行 WB Buddy';
+      $('#shotMsg').style.color = 'var(--amber)';
+    }
+  }catch(e){
+    $('#shotMsg').textContent = '抓取失败：' + e;
+  }
+  btn.disabled = false; btn.textContent = '抓真机快照';
+  shotInFlight = false;
+}
+$('#shotBtn').onclick = takeShot;
+
+// 键盘快捷键（非输入框聚焦时）：左右换喵、空格投喂
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.key === 'ArrowLeft'){ cycleCat(-1); }
+  else if (e.key === 'ArrowRight'){ cycleCat(1); }
+  else if (e.key === ' '){ e.preventDefault(); doFeed(); }
+});
+
+// 预加载部分精灵帧，保证模拟器切帧丝滑
+function preloadSprites(){
+  let i = 1;
+  const timer = setInterval(() => {
+    if (i > 12){ clearInterval(timer); return; }
+    for (let c = 1; c <= 23; c++) getSprite(`c${String(c).padStart(2,'0')}_${i}.bmp`);
+    i++;
+  }, 120);
+}
+
+// 初始化
+(function init(){
+  if (window.WB_BRIDGE === "") showPairBanner(true); refreshState().then(() => { renderCats(); refreshHooksStatus(); try{ if (!localStorage.getItem('wb_buddy_onboarded_v1')) openWiz(); }catch(e){} });
+  setInterval(refreshState, 1600);
+  setInterval(() => { if ($('#pane-device').classList.contains('on')) loadHooks(); }, 2400);
+  loadHooks();
+  requestAnimationFrame(renderSim);
+  setTimeout(preloadSprites, 800);
+})();
+</script>
+</body>
+</html>
